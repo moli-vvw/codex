@@ -52,8 +52,8 @@ impl AgentsOverviewView {
             (ListAction::Accept, crate::i18n::tr!("ui-open", "Open")),
             (ListAction::PageUp, crate::i18n::tr!("ui-page-up", "Page up")),
             (ListAction::PageDown, crate::i18n::tr!("ui-page-down", "Page down")),
-            (ListAction::JumpTop, crate::i18n::tr!("ui-first-item", "First item")),
-            (ListAction::JumpBottom, crate::i18n::tr!("ui-last-item", "Last item")),        ] {
+            (ListAction::JumpTop, crate::i18n::tr_static("First item")),
+            (ListAction::JumpBottom, crate::i18n::tr_static("Last item")),        ] {
             navigate.push(self.center_list_hint(action), label);
         }
         for (action, bindings, list_action, label) in [

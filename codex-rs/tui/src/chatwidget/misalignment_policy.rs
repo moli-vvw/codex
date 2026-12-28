@@ -147,7 +147,7 @@ impl ChatWidget {
             items.insert(
                 0,
                 SelectionItem {
-                    name: "Review findings".to_string(),
+                    name: crate::i18n::tr_static("Review findings").to_string(),
                     actions: vec![Box::new(move |tx| {
                         tx.send(AppEvent::ReviewMisalignment(Arc::clone(&review)));
                     })],
@@ -202,10 +202,10 @@ impl ChatWidget {
         self.bottom_pane.dismiss_view_by_id(PRECAUTION_VIEW);
         self.bottom_pane.show_selection_view(SelectionViewParams {
             view_id: Some(PRECAUTION_VIEW),
-            title: Some("Chat paused as a precaution".to_string()),
+            title: Some(crate::i18n::tr_static("Chat paused as a precaution").to_string()),
             items: vec![
                 SelectionItem {
-                    name: "Acknowledge findings and continue".to_string(),
+                    name: crate::i18n::tr_static("Acknowledge findings and continue").to_string(),
                     is_disabled: !can_continue,
                     actions: vec![Box::new(move |tx| {
                         tx.send(AppEvent::ContinueMisalignment(Arc::clone(&review)));
@@ -215,7 +215,7 @@ impl ChatWidget {
                     ..Default::default()
                 },
                 SelectionItem {
-                    name: "Back".to_string(),
+                    name: crate::i18n::tr_static("Back").to_string(),
                     actions: vec![Box::new(|tx| tx.send(AppEvent::CloseMisalignmentReview))],
                     ..Default::default()
                 },

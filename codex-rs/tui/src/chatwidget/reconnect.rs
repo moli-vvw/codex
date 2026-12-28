@@ -516,7 +516,7 @@ impl ChatWidget {
                 allow_input_when_disconnected: true,
                 items: vec![
                     SelectionItem {
-                        name: "Try again".into(),
+                        name: crate::i18n::tr_static("Try again").to_string(),
                         actions: vec![Box::new(|tx| tx.send(AppEvent::RetryReconnect))],
                         dismiss_on_select: true,
                         ..Default::default()

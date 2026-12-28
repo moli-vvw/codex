@@ -149,9 +149,9 @@ impl ChatWidget {
         }
         self.bottom_pane.show_selection_view(SelectionViewParams {
             view_id: Some(VIEW_ID),
-            title: Some("Update Model Permissions".into()),
+            title: Some(crate::i18n::tr_static("Update Model Permissions").to_string()),
             items: vec![SelectionItem {
-                name: "Loading permission profiles…".to_string(),
+                name: crate::i18n::tr_static("Loading permission profiles…").to_string(),
                 is_disabled: true,
                 ..Default::default()
             }],
@@ -218,10 +218,10 @@ impl ChatWidget {
                 let retry_args = self.pending_permission_profile_args().map(str::to_owned);
                 self.bottom_pane.show_selection_view(SelectionViewParams {
                     view_id: Some(VIEW_ID),
-                    title: Some("Update Model Permissions".to_string()),
+                    title: Some(crate::i18n::tr_static("Update Model Permissions").to_string()),
                     subtitle: Some(message),
                     items: vec![SelectionItem {
-                        name: "Retry".to_string(),
+                        name: crate::i18n::tr_static("Retry").to_string(),
                         actions: vec![Box::new(move |tx| {
                             if let Some(args) = retry_args.clone() {
                                 tx.send(AppEvent::ResolvePermissionProfile { profile_id: args });

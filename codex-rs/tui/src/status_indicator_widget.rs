@@ -172,8 +172,9 @@ impl StatusIndicatorWidget {
     }
 
     fn header_spans(&self, now: Instant, columns: usize) -> Vec<Span<'static>> {
+        let display_header = crate::i18n::tr_status_header(self.header());
         summary_shimmer(
-            self.header(),
+            &display_header,
             now.saturating_duration_since(self.header_started_at),
             self.shimmer_motion(),
             columns,
@@ -327,7 +328,7 @@ impl StatusIndicator<'_> {
         {
             spans.push(format!("({pretty_elapsed} • ").dim());
             spans.extend(interrupt_binding.spans());
-            spans.push(" to interrupt)".dim());
+            spans.push(crate::i18n::tr_static(" to interrupt)").dim());
         } else {
             spans.push(format!("({pretty_elapsed})").dim());
         }

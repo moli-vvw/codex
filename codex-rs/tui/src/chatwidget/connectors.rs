@@ -235,7 +235,7 @@ impl ChatWidget {
     fn connectors_loading_popup_params(&self) -> SelectionViewParams {
         SelectionViewParams {
             view_id: Some(CONNECTORS_SELECTION_VIEW_ID),
-            title: Some("Apps".to_string()),
+            title: Some(crate::i18n::tr_static("Apps").to_string()),
             subtitle: Some(
                 crate::i18n::tr!(
                     "apps-loading-subtitle",
@@ -259,11 +259,11 @@ impl ChatWidget {
     fn connectors_error_popup_params(&self) -> SelectionViewParams {
         SelectionViewParams {
             view_id: Some(CONNECTORS_SELECTION_VIEW_ID),
-            title: Some("Apps".to_string()),
-            subtitle: Some("Failed to load apps.".to_string()),
+            title: Some(crate::i18n::tr_static("Apps").to_string()),
+            subtitle: Some(crate::i18n::tr_static("Failed to load apps.").to_string()),
             items: vec![
                 SelectionItem {
-                    name: "App directory unavailable".to_string(),
+                    name: crate::i18n::tr_static("App directory unavailable").to_string(),
                     description: Some(
                         "Retry the failed app directory request, or press Esc to continue"
                             .to_string(),
@@ -272,7 +272,7 @@ impl ChatWidget {
                     ..Default::default()
                 },
                 SelectionItem {
-                    name: "Retry".to_string(),
+                    name: crate::i18n::tr_static("Retry").to_string(),
                     description: Some("Reload installed and available apps".to_string()),
                     actions: vec![Box::new(|tx| {
                         tx.send(AppEvent::RefreshConnectors {

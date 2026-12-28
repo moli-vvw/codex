@@ -209,7 +209,7 @@ impl ChatWidget {
             (faster_model, retry_turn, retry_prompt, thread_id)
         {
             items.push(SelectionItem {
-                name: "Retry with a faster model".to_string(),
+                name: crate::i18n::tr_static("Retry with a faster model").to_string(),
                 actions: vec![Box::new(move |tx| {
                     tx.send(AppEvent::ConfirmSafetyBufferedRetry {
                         thread_id,
@@ -225,7 +225,7 @@ impl ChatWidget {
         }
         items.extend([
             SelectionItem {
-                name: "Dismiss and keep waiting".to_string(),
+                name: crate::i18n::tr_static("Dismiss and keep waiting").to_string(),
                 dismiss_on_select: true,
                 ..Default::default()
             },
@@ -285,12 +285,12 @@ impl ChatWidget {
             footer_hint: Some(Line::default()),
             items: vec![
                 SelectionItem {
-                    name: "Keep waiting".to_string(),
+                    name: crate::i18n::tr_static("Keep waiting").to_string(),
                     dismiss_on_select: true,
                     ..Default::default()
                 },
                 SelectionItem {
-                    name: "Stop and retry".to_string(),
+                    name: crate::i18n::tr_static("Stop and retry").to_string(),
                     actions: vec![Box::new(move |tx| {
                         tx.send(AppEvent::RetrySafetyBufferedTurn {
                             thread_id,

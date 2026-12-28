@@ -373,14 +373,14 @@ pub(crate) fn feedback_consent_params(
         footer_hint: Some(standard_popup_hint_line()),
         items: vec![
             super::SelectionItem {
-                name: "Yes".to_string(),
+                name: crate::i18n::tr_static("Yes").to_string(),
                 description: Some("Include session logs and diagnostics in the report".to_string()),
                 actions: vec![action(FeedbackConsent::SessionLogs, share)],
                 dismiss_on_select: true,
                 ..Default::default()
             },
             super::SelectionItem {
-                name: "No".to_string(),
+                name: crate::i18n::tr_static("No").to_string(),
                 description: Some("Keep only your note and report metadata".to_string()),
                 actions: vec![action(FeedbackConsent::NoteOnly, /*share*/ None)],
                 dismiss_on_select: true,

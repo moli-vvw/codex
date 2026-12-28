@@ -781,6 +781,89 @@ static EXTRA_ZH_PAIRS: &[(&'static str, &'static str)] = &[
     ("Starfield", "星空背景"),
     ("Shimmer", "微光效果"),
     ("1× (default)", "1×（默认）"),
+    (" to interrupt)", " 中断)"),
+    ("to interrupt", "中断"),
+    ("First item", "第一项"),
+    ("Last item", "最后一项"),
+    (" to stop & leave", " 停止并退出"),
+    (" scope · ", " 作用域 · "),
+    ("enable persistent mode", "启用持久模式"),
+    ("Cancel", "取消"),
+    ("Close", "关闭"),
+    ("Retry", "重试"),
+    ("Try again", "再试一次"),
+    ("Continue", "继续"),
+    ("Yes", "是"),
+    ("No", "否"),
+    ("Back", "返回"),
+    ("Quit", "退出"),
+    ("Back to plugins", "返回插件列表"),
+    ("Return to the current session", "返回当前会话"),
+    ("Return to the plugin list", "返回插件列表"),
+    ("Keep waiting", "继续等待"),
+    ("Dismiss and keep waiting", "忽略并继续等待"),
+    ("Stop and retry", "停止并重试"),
+    ("Retry with a faster model", "换用更快的模型重试"),
+    ("Yes, continue anyway", "是，仍然继续"),
+    ("Loading models…", "正在加载模型…"),
+    ("Loading apps...", "正在加载应用…"),
+    ("Loading installed and available apps...", "正在加载已安装和可用的应用…"),
+    ("Failed to load apps.", "加载应用失败。"),
+    ("App directory unavailable", "应用目录不可用"),
+    ("Loading permission profiles…", "正在加载权限配置…"),
+    ("Loading plugins...", "正在加载插件…"),
+    ("Loading plugin details...", "正在加载插件详情…"),
+    ("Failed to load plugins.", "加载插件失败。"),
+    ("Plugin marketplace unavailable", "插件市场不可用"),
+    ("Marketplace add failed", "添加插件市场失败"),
+    ("Marketplace removal failed", "移除插件市场失败"),
+    ("Plugin detail unavailable", "插件详情不可用"),
+    ("Failed to load plugin details.", "加载插件详情失败。"),
+    ("Install plugin", "安装插件"),
+    ("Uninstall plugin", "卸载插件"),
+    ("Install this plugin now", "立即安装此插件"),
+    ("Remove this plugin now", "立即移除此插件"),
+    ("Plugins", "插件"),
+    ("Apps", "应用"),
+    ("Skills", "技能"),
+    ("Enable/Disable Skills", "启用/禁用技能"),
+    ("Experimental features", "实验性功能"),
+    ("Saving… Closing this popup will not cancel the write.", "正在保存… 关闭此弹窗不会取消写入。"),
+    ("Selections retained. Save to retry, or cancel to close.", "已保留所选内容。请保存以重试，或取消关闭。"),
+    ("Use memories", "使用记忆"),
+    ("Generate memories", "生成记忆"),
+    ("Reset all memories", "重置所有记忆"),
+    ("Memories", "记忆"),
+    ("Reset all memories?", "确定重置所有记忆？"),
+    ("How was this?", "这次体验如何？"),
+    ("Include logs and session history?", "是否包含日志和会话记录？"),
+    ("Copy to clipboard", "复制到剪贴板"),
+    ("Review against a base branch", "针对基准分支进行 Review"),
+    ("Review uncommitted changes", "Review 未提交的更改"),
+    ("Review a commit", "Review 某个提交"),
+    ("Custom review instructions", "自定义 Review 指令"),
+    ("Select a review preset", "选择 Review 预设"),
+    ("Select a commit to review", "选择要 Review 的提交"),
+    ("Update Model Permissions", "更新模型权限"),
+    ("Auto-review Denials", "自动审核拒绝记录"),
+    ("Usage limit resets", "用量额度重置"),
+    ("Checking your available resets...", "正在检查可用重置次数…"),
+    ("Loading...", "正在加载…"),
+    ("Keep using the current working directory", "继续使用当前工作目录"),
+    ("Continue current conversation", "继续当前对话"),
+    ("Loading worktrees…", "正在加载工作树…"),
+    ("Managed worktrees", "管理工作树"),
+    ("Delete worktree", "删除工作树"),
+    ("Copy working directory", "复制工作目录"),
+    ("(output unavailable)", "（无输出内容）"),
+    ("■ Conversation interrupted - use /feedback if something went wrong", "■ 对话已中断 - 如有问题请使用 /feedback"),
+    ("IDE context is off.", "IDE 上下文已关闭。"),
+    ("IDE context", "IDE 上下文"),
+    ("Apps unavailable", "应用不可用"),
+    ("Pets unavailable", "宠物功能不可用"),
+    ("Review findings", "查看检查结果"),
+    ("Acknowledge findings and continue", "知悉检查结果并继续"),
+    ("Chat paused as a precaution", "对话已出于安全考虑暂停"),
 ];
 
 pub(crate) fn tr_static(text: &'static str) -> &'static str {
@@ -792,4 +875,30 @@ pub(crate) fn tr_static(text: &'static str) -> &'static str {
         }
     }
     text
+}
+
+
+/// Display-only translation for the status indicator header text. Internal status
+/// header values are never mutated, so reasoning/approval comparisons stay intact.
+pub(crate) fn tr_status_header(text: &str) -> String {
+    if !active_locale().starts_with("zh") {
+        return text.to_string();
+    }
+    match text {
+        "Thinking" => return "思考中".to_string(),
+        "Thinking…" | "Thinking..." => return "思考中…".to_string(),
+        "Working" => return "处理中".to_string(),
+        "Reviewing approval request" => return "正在处理权限请求".to_string(),
+        _ => {}
+    }
+    if let Some(rest) = text.strip_prefix("Checking ") {
+        if let Some(skill) = rest.strip_suffix(" skill") {
+            return format!("正在检查 {skill} 技能");
+        }
+        if let Some(skills) = rest.strip_suffix(" skills") {
+            return format!("正在检查 {skills} 项技能");
+        }
+        return format!("正在检查 {rest}");
+    }
+    text.to_string()
 }

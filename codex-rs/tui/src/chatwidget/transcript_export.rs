@@ -17,7 +17,7 @@ impl ChatWidget {
             footer_hint: Some(picker_hint_line_for_keymap(&self.bottom_pane.list_keymap())),
             items: vec![
                 SelectionItem {
-                    name: "Copy to clipboard".to_string(),
+                    name: crate::i18n::tr_static("Copy to clipboard").to_string(),
                     description: Some("Copy the complete Markdown transcript".to_string()),
                     is_disabled: cfg!(target_os = "android"),
                     actions: vec![Box::new(|tx| {
@@ -75,7 +75,7 @@ impl ChatWidget {
                     ..Default::default()
                 },
                 SelectionItem {
-                    name: "Cancel".to_string(),
+                    name: crate::i18n::tr_static("Cancel").to_string(),
                     dismiss_on_select: true,
                     ..Default::default()
                 },

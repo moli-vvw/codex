@@ -106,7 +106,7 @@ impl ChatWidget {
         if let Some(accept) = keymap.primary_hint(ListAction::Accept) {
 let label = match scope {
                 PickerScope::Session => crate::i18n::tr!("model-picker-hint-session", " session"),
-                PickerScope::PlanPrompt => crate::i18n::tr!("model-picker-hint-plan-scope", " scope · "),
+                PickerScope::PlanPrompt => crate::i18n::tr_static(" scope · "),
                 PickerScope::Default if effort == Some(ReasoningEffortConfig::Ultra) => crate::i18n::tr!("model-picker-hint-apply", " apply · "),
                 PickerScope::Default => crate::i18n::tr!("model-picker-hint-default", " default · "),
             };

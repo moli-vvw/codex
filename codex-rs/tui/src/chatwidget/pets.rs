@@ -234,10 +234,10 @@ impl ChatWidget {
         // Warnings are collected outside the live transcript. A command the user
         // just invoked also needs an immediate explanation above the composer.
         self.bottom_pane.show_selection_view(SelectionViewParams {
-            title: Some("Pets unavailable".to_string()),
+            title: Some(crate::i18n::tr_static("Pets unavailable").to_string()),
             subtitle: Some(message.to_string()),
             items: vec![SelectionItem {
-                name: "Close".to_string(),
+                name: crate::i18n::tr_static("Close").to_string(),
                 dismiss_on_select: true,
                 ..Default::default()
             }],

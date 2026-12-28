@@ -147,7 +147,7 @@ impl SlashCommand {
             }
             SlashCommand::Plan => "switch to Plan mode",
             SlashCommand::Voice => "start or stop voice; use /voice settings to choose a voice",
-            SlashCommand::Persistent => "enable persistent mode",
+            SlashCommand::Persistent => crate::i18n::tr_static("enable persistent mode"),
             SlashCommand::Goal => "set or view the goal for a long-running task",
             SlashCommand::Dot => "open your Dot conversation",
             SlashCommand::Agents => "open the agent command center",

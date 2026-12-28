@@ -513,7 +513,7 @@ impl ChatWidget {
     ) -> SelectionViewParams {
         SelectionViewParams {
             view_id: Some(PLUGINS_SELECTION_VIEW_ID),
-            title: Some("Plugins".to_string()),
+            title: Some(crate::i18n::tr_static("Plugins").to_string()),
             subtitle: Some(format!("Removing {marketplace_display_name}...")),
             items: vec![SelectionItem {
                 name: plugin_text(
@@ -605,7 +605,7 @@ impl ChatWidget {
     ) -> SelectionViewParams {
         SelectionViewParams {
             view_id: Some(PLUGINS_SELECTION_VIEW_ID),
-            title: Some("Plugins".to_string()),
+            title: Some(crate::i18n::tr_static("Plugins").to_string()),
             subtitle: Some(format!("Installing {plugin_display_name}...")),
             items: vec![SelectionItem {
                 name: plugin_text("plugins-installing-generic", "Installing plugin..."),
@@ -626,7 +626,7 @@ impl ChatWidget {
     ) -> SelectionViewParams {
         SelectionViewParams {
             view_id: Some(PLUGINS_SELECTION_VIEW_ID),
-            title: Some("Plugins".to_string()),
+            title: Some(crate::i18n::tr_static("Plugins").to_string()),
             subtitle: Some(format!("Uninstalling {plugin_display_name}...")),
             items: vec![SelectionItem {
                 name: plugin_text("plugins-uninstalling-generic", "Uninstalling plugin..."),
@@ -644,7 +644,7 @@ impl ChatWidget {
     pub(super) fn plugins_error_popup_params(&self, err: &str) -> SelectionViewParams {
         SelectionViewParams {
             view_id: Some(PLUGINS_SELECTION_VIEW_ID),
-            title: Some("Plugins".to_string()),
+            title: Some(crate::i18n::tr_static("Plugins").to_string()),
             subtitle: Some(
                 crate::i18n::tr!("plugins-load-failed", "Failed to load plugins.").to_string(),
             ),
@@ -710,7 +710,7 @@ impl ChatWidget {
 
         SelectionViewParams {
             view_id: Some(PLUGINS_SELECTION_VIEW_ID),
-            title: Some("Plugins".to_string()),
+            title: Some(crate::i18n::tr_static("Plugins").to_string()),
             subtitle: Some(
                 crate::i18n::tr!(
                     "plugins-add-marketplace-failed-title",
@@ -788,7 +788,7 @@ impl ChatWidget {
 
         SelectionViewParams {
             view_id: Some(PLUGINS_SELECTION_VIEW_ID),
-            title: Some("Plugins".to_string()),
+            title: Some(crate::i18n::tr_static("Plugins").to_string()),
             subtitle: Some(
                 crate::i18n::tr!(
                     "plugins-remove-marketplace-failed-title",
@@ -837,7 +837,7 @@ impl ChatWidget {
 
         SelectionViewParams {
             view_id: Some(PLUGINS_SELECTION_VIEW_ID),
-            title: Some("Plugins".to_string()),
+            title: Some(crate::i18n::tr_static("Plugins").to_string()),
             subtitle: Some(
                 crate::i18n::tr!(
                     "plugins-details-load-failed",

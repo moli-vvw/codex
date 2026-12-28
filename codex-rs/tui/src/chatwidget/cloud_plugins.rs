@@ -66,7 +66,7 @@ impl ChatWidget {
             title: Some(plugin.display_name.clone()),
             subtitle: plugin.description.clone(),
             items: vec![SelectionItem {
-                name: "Back to plugins".to_string(),
+                name: crate::i18n::tr_static("Back to plugins").to_string(),
                 description: Some("Return to the plugin list".to_string()),
                 actions: vec![Box::new(move |tx| {
                     tx.send(AppEvent::OpenCloudPluginsList { thread_id })

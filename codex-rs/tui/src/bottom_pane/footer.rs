@@ -713,7 +713,7 @@ pub(crate) fn side_conversation_context_line(label: &str) -> Line<'static> {
 " to cycle",
             crate::i18n::tr!("footer-switch-hint", " to switch"),
             crate::i18n::tr!("footer-close-hint", " to close"),
-            crate::i18n::tr!("footer-stop-leave-hint", " to stop & leave"),            " to archive",
+            crate::i18n::tr_static(" to stop & leave"),            " to archive",
             crate::i18n::tr!("footer-side-hint", " for side"),
         ]
         .into_iter()

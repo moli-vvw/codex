@@ -57,7 +57,7 @@ impl CloudFeedbackConsentView {
                     ..Default::default()
                 },
                 super::SelectionItem {
-                    name: "Cancel".into(),
+                    name: crate::i18n::tr_static("Cancel").to_string(),
                     dismiss_on_select: true,
                     ..Default::default()
                 },

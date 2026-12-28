@@ -651,7 +651,7 @@ impl RequestUserInputOverlay {
                 && notes_visible
                 && interrupt_key == ShortcutHint::Single(crate::key_hint::plain(KeyCode::Esc)))
         {
-            tips.push(shortcut(&interrupt_key.display_label(), "to interrupt"));
+            tips.push(shortcut(&interrupt_key.display_label(), crate::i18n::tr_static("to interrupt")));
         }
         tips
     }

@@ -10,7 +10,7 @@ use codex_realtime_webrtc::AudioDeviceKind;
 
 fn back_item(parent: fn() -> AppEvent) -> SelectionItem {
     SelectionItem {
-        name: "Back".to_string(),
+        name: crate::i18n::tr_static("Back").to_string(),
         actions: vec![Box::new(move |tx| tx.send(parent()))],
         dismiss_on_select: true,
         ..Default::default()
