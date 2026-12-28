@@ -1,0 +1,156 @@
+name: TurnGuard 0.180 Windows Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: turnguard-0180-win-x64
+  cancel-in-progress: false
+
+jobs:
+  build-windows-x64:
+    name: Build Windows x64 and publish Release
+    runs-on: windows-latest
+    timeout-minutes: 300
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+      CODEX_CCU_BUILD_VERSION: "0.180.0-ccu.i18n.1"
+      LIBSQLITE3_FLAGS: SQLITE_DISABLE_INTRINSIC
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_RELEASE_DEBUG: "0"
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      RUST_MIN_STACK: "25165824"
+      UPSTREAM_VERSION: "0.180.0"
+      UPSTREAM_TAG: "rust-v0.180.0"
+      UPSTREAM_COMMIT: "cc8ab2ea5654c15673ca3095fee461c88429a0c3"
+      REVISION: "1"
+      DISPLAY_VERSION: "0.180.0-ccu.i18n.1"
+      RELEASE_TAG: "ccu-rust-v0.180.0-r1"
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          lfs: false
+
+      - name: Enable long git paths
+        shell: bash
+        run: git config --global core.longpaths true
+
+      - name: Configure build directory
+        shell: bash
+        run: echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo-target" >> "$GITHUB_ENV"
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Configure rusty_v8 artifacts
+        uses: ./.github/actions/setup-rusty-v8
+        with:
+          target: x86_64-pc-windows-msvc
+
+      - name: Prepare locked V8 sources without Chromium submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/ccu-prepare-v8.py codex-rs/Cargo.lock "$RUNNER_TEMP/ccu-cargo"
+          echo "CARGO_HOME=$RUNNER_TEMP/ccu-cargo" >> "$GITHUB_ENV"
+
+      - name: Configure MSVC environment
+        uses: ./.github/actions/setup-msvc-env
+        with:
+          target: x86_64-pc-windows-msvc
+
+      - name: Sync workspace versions in Cargo.lock (with V8 source replaced)
+        shell: bash
+        run: cargo update --workspace --manifest-path codex-rs/Cargo.toml
+
+      - name: Restore build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: codex-rs
+          cache-on-failure: true
+
+      - name: Type-check production crates before linking
+        working-directory: codex-rs
+        shell: bash
+        run: cargo check --target x86_64-pc-windows-msvc -p codex-cli
+
+      - name: Build Codex and Code Mode host (release)
+        working-directory: codex-rs
+        shell: bash
+        run: |
+          cargo build --target x86_64-pc-windows-msvc --release \
+            --bin codex --bin codex-code-mode-host
+
+      - name: Verify version/i18n and package release with upstream runtime
+        shell: pwsh
+        env:
+          FORK_COMMIT: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $releaseDir = Join-Path (Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc') 'release'
+          $binary = Join-Path $releaseDir 'codex.exe'
+          $codeModeHostBinary = Join-Path $releaseDir 'codex-code-mode-host.exe'
+          $version = (& $binary --version | Out-String).Trim()
+          if ($version -notmatch [regex]::Escape($env:DISPLAY_VERSION)) {
+            throw "codex --version returned '$version', expected $env:DISPLAY_VERSION"
+          }
+          $check = & $binary --i18n-self-check | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $check.schemaVersion -ne 1 -or
+              $check.messages.'i18n.missing-key' -ne 'English fallback') {
+            throw 'CCU runtime i18n self-check failed'
+          }
+          $upstreamDir = Join-Path $env:RUNNER_TEMP 'upstream-runtime'
+          New-Item -ItemType Directory -Force $upstreamDir | Out-Null
+          $archiveName = 'codex-package-x86_64-pc-windows-msvc.tar.gz'
+          gh release download $env:UPSTREAM_TAG --repo openai/codex `
+            --pattern $archiveName --pattern codex-package_SHA256SUMS --dir $upstreamDir
+          if ($LASTEXITCODE -ne 0) { throw 'Upstream runtime package download failed' }
+          & .\.github\scripts\ccu-package-release.ps1 `
+            -UpstreamVersion $env:UPSTREAM_VERSION `
+            -UpstreamTag $env:UPSTREAM_TAG `
+            -UpstreamCommit $env:UPSTREAM_COMMIT `
+            -ForkCommit $env:FORK_COMMIT `
+            -Revision ([int]$env:REVISION) `
+            -DisplayVersion $env:DISPLAY_VERSION `
+            -ReleaseTag $env:RELEASE_TAG `
+            -RuntimeId 'windows-x64' `
+            -BinaryPath $binary `
+            -CodeModeHostBinaryPath $codeModeHostBinary `
+            -UpstreamPackageArchivePath (Join-Path $upstreamDir $archiveName) `
+            -UpstreamPackageChecksumsPath (Join-Path $upstreamDir 'codex-package_SHA256SUMS') `
+            -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ccu-release')
+
+      - name: Upload build artifacts to Actions
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: codex-0.180.0-turnguard-windows-x64
+          path: ${{ runner.temp }}/ccu-release/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on fork only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "moli-vvw/codex"
+          gh release delete "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --yes 2>/dev/null || true
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$RELEASE_TAG" 2>/dev/null || true
+          printf '%s\n'             'Custom public build on Codex 0.180.0 + CCU i18n and rainbow_color theme port.'             '- Chinese labels for /config settings, titles, values and second-level pickers (bundled in binary).'             '- Chinese labels for patch-edited, patch-failure and MCP error prefixes.'             '- Native reply-count compaction: background pre-compaction at 75 model responses and safe-checkpoint auto-compaction at 90 (config keys: model_reply_compact_precompute_threshold, model_reply_compact_threshold; 0 disables).'             'Extract the zip and install via: codex-ultra install --release-dir <dir>' > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP"/ccu-release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Codex 0.180.0 CCU i18n + TurnGuard (Windows x64)" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --latest
