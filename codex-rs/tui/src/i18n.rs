@@ -900,8 +900,8 @@ pub(crate) fn tr_static(text: &'static str) -> &'static str {
                 return pair.1;
             }
         }
-        if let Ok(idx) = ui_tables::UI_ZH_PAIRS.binary_search_by_key(text, |probe| probe.0) {
-            return ui_tables::UI_ZH_PAIRS[idx].1;
+        if let Some(zh) = lookup_ui_exact(text) {
+            return zh;
         }
     }
     text
@@ -913,11 +913,13 @@ pub(crate) fn is_zh_ui() -> bool {
     *ZH.get_or_init(|| active_locale().starts_with("zh"))
 }
 
+lazy_static::lazy_static! {
+    static ref UI_ZH_MAP: std::collections::HashMap<&'static str, &'static str> =
+        ui_tables::UI_ZH_PAIRS.iter().map(|(k, v)| (*k, *v)).collect();
+}
+
 fn lookup_ui_exact(text: &str) -> Option<&'static str> {
-    let idx = ui_tables::UI_ZH_PAIRS
-        .binary_search_by_key(text, |probe| probe.0)
-        .ok()?;
-    Some(ui_tables::UI_ZH_PAIRS[idx].1)
+    UI_ZH_MAP.get(text).copied()
 }
 
 fn ui_numeric_like(s: &str) -> bool {
