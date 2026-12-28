@@ -196,9 +196,9 @@ impl ToolGroup {
         if count > 1 && explored + ran == count {
             let noun = if ran == 1 { "command" } else { "commands" };
             return match (explored, ran) {
-                (0, _) => format!("Ran {ran} {noun}"),
-                (_, 0) => "Explored files".into(),
-                _ => format!("Explored files · ran {ran} {noun}"),
+                                (0, _) => format!("{} {ran} {}", crate::i18n::tr_static("Ran"), crate::i18n::tr_static(noun)),
+                (_, 0) => crate::i18n::tr_static("Explored files").into(),
+                _ => format!("{} · {} {ran} {}", crate::i18n::tr_static("Explored files"), crate::i18n::tr_static("ran"), crate::i18n::tr_static(noun)),
             };
         }
         let mut lines = self.last_call.as_deref().unwrap_or_default().lines();
@@ -210,7 +210,7 @@ impl ToolGroup {
             label.push_str(" …");
         }
         if count > 1 {
-            return format!("{count} tool calls · {label}");
+            return format!("{count} {} · {label}", crate::i18n::tr_static("tool calls"));
         }
         label
     }

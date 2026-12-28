@@ -172,9 +172,8 @@ impl StatusIndicatorWidget {
     }
 
     fn header_spans(&self, now: Instant, columns: usize) -> Vec<Span<'static>> {
-        let display_header = crate::i18n::tr_status_header(self.header());
         summary_shimmer(
-            &display_header,
+            self.header(),
             now.saturating_duration_since(self.header_started_at),
             self.shimmer_motion(),
             columns,

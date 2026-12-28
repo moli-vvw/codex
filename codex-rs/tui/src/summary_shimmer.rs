@@ -34,9 +34,11 @@ pub(super) fn summary_shimmer(
     sample: Option<&HeaderSample>,
 ) -> Vec<Span<'static>> {
     if motion == MotionMode::Reduced {
-        return vec![text.to_owned().into()];
+        return vec![crate::i18n::tr_status_header(text).into()];
     }
     let text = sample.map_or(text, |s| &s.header.text);
+    let translated_text = crate::i18n::tr_status_header(text);
+    let text = translated_text.as_str();
     let Some((fg, bg)) = palette(text) else {
         return vec![Span::styled(text.to_owned(), Style::default().dim())];
     };
@@ -45,7 +47,7 @@ pub(super) fn summary_shimmer(
         if seconds < FADE_SECONDS {
             let alpha = 0.5 * (1.0 - seconds / FADE_SECONDS);
             let style = Style::default().fg(rgb_color(blend(fg, bg, alpha as f32)));
-            return vec![Span::styled(outgoing.clone(), style)];
+            return vec![Span::styled(crate::i18n::tr_status_header(outgoing), style)];
         }
         (elapsed, (1.08 * seconds / REVEAL_SECONDS - 0.08).min(1.0))
     } else {

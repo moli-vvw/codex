@@ -864,6 +864,15 @@ static EXTRA_ZH_PAIRS: &[(&'static str, &'static str)] = &[
     ("Review findings", "查看检查结果"),
     ("Acknowledge findings and continue", "知悉检查结果并继续"),
     ("Chat paused as a precaution", "对话已出于安全考虑暂停"),
+    ("Ran", "已执行"),
+    ("Running", "正在执行"),
+    ("You ran", "你执行了"),
+    ("tool calls", "次工具调用"),
+    ("Explored files", "查看了文件"),
+    ("ran", "执行了"),
+    ("command", "条命令"),
+    ("commands", "条命令"),
+    ("Tip", "提示"),
 ];
 
 pub(crate) fn tr_static(text: &'static str) -> &'static str {

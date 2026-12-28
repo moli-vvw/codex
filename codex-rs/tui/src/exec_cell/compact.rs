@@ -97,7 +97,7 @@ impl ExecCell {
         } else if call.is_unified_exec_interaction() {
             "Background output".to_owned()
         } else {
-            "Ran".to_owned()
+            crate::i18n::tr_static("Ran").to_owned()
         };
         let script = strip_bash_lc_and_escape(&call.command);
         // Highlight before clipping so the compact row keeps the same shell token colors.

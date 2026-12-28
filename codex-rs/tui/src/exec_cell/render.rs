@@ -332,7 +332,7 @@ impl HistoryCell for ExecCell {
                         "Listed files in",
                         path.as_deref().unwrap_or(".").to_owned(),
                     ),
-                    _ => ("Running", "Ran", strip_bash_lc_and_escape(&call.command)),
+                    _ => (crate::i18n::tr_static("Running"), crate::i18n::tr_static("Ran"), strip_bash_lc_and_escape(&call.command)),
                 };
                 let verb = if active { running } else { finished };
                 let mut label = format!("{verb} {target}");
@@ -525,9 +525,9 @@ impl ExecCell {
         } else if self.is_active() {
             running_title
         } else if call.is_user_shell_command() {
-            "You ran"
+            crate::i18n::tr_static("You ran")
         } else {
-            "Ran"
+            crate::i18n::tr_static("Ran")
         };
 
         let header_line = if is_interaction {

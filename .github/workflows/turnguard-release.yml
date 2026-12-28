@@ -90,6 +90,7 @@ jobs:
         shell: bash
         run: |
           cargo build --target x86_64-pc-windows-msvc --release \
+            --config 'profile.release.lto=false' --config 'profile.release.codegen-units=16' \
             --bin codex --bin codex-code-mode-host
 
       - name: Verify version/i18n and package release with upstream runtime
