@@ -105,7 +105,10 @@ impl HistoryCell for StartupWarningsCell {
     fn raw_lines(&self) -> Vec<Line<'static>> {
         self.messages
             .iter()
-            .flat_map(|message| raw_lines_from_source(message))
+            .flat_map(|message| {
+                let translated = crate::i18n::tr_ui(message);
+                raw_lines_from_source(&translated)
+            })
             .collect()
     }
 }

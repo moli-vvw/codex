@@ -39,14 +39,22 @@ impl Renderable for WarningsView {
                 "Warnings · {value} of {value2} · {value3}",
                 value = self.current + 1,
                 value2 = self.entries.len(),
-                value3 = entry.source
+                value3 = crate::i18n::tr_ui(&entry.source)
             ),
             None => crate::i18n::tr!("warnings-title", "Warnings").to_string(),
         };
         Line::from(title.bold()).render(header, buf);
-        let details = entry.map_or(crate::i18n::tr!("warnings-empty", "No warnings"), |entry| {
-            entry.details.as_str()
-        });
+        let details_text = entry.map_or_else(
+            || crate::i18n::tr!("warnings-empty", "No warnings").to_string(),
+            |entry| {
+                entry
+                    .details
+                    .split("\n\n")
+                    .map(crate::i18n::tr_ui)
+                    .collect::<Vec<_>>()
+                    .join("\n\n")
+            },
+        );
         let restart_hint = (self.daemon_restart_hint_at == Some(self.current)).then_some(
             crate::i18n::tr!(
                 "warnings-daemon-restart-hint",
@@ -59,7 +67,7 @@ impl Renderable for WarningsView {
         {
             visited.set(/*val*/ true);
         }
-        let lines = details
+        let lines = details_text
             .lines()
             .chain(restart_hint.into_iter().flat_map(str::lines))
             .map(|text| {

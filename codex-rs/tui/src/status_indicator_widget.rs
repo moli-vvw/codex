@@ -273,7 +273,25 @@ impl StatusIndicatorWidget {
             .subsequent_indent(Line::from(Span::from(" ".repeat(prefix_width)).dim()))
             .break_words(/*break_words*/ true);
 
-        let mut out = word_wrap_lines(details.lines().map(|line| vec![line.dim()]), opts);
+        let translated_details = details
+            .split("\n\n")
+            .map(|para| {
+                let t = crate::i18n::tr_ui(para);
+                if t != para {
+                    return t;
+                }
+                let mut chars = para.chars();
+                if let Some(first) = chars.next()
+                    && first.is_ascii_uppercase()
+                {
+                    let lower = format!("{}{}", first.to_ascii_lowercase(), chars.as_str());
+                    return crate::i18n::tr_ui(&lower);
+                }
+                t
+            })
+            .collect::<Vec<_>>()
+            .join("\n\n");
+        let mut out = word_wrap_lines(translated_details.lines().map(|line| vec![line.dim()]), opts);
 
         if out.len() > self.details_max_lines {
             out.truncate(self.details_max_lines);
