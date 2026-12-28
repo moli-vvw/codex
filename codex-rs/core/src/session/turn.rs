@@ -690,6 +690,7 @@ pub(crate) async fn run_turn(
                 sess.as_ref(),
                 &step_context,
                 &window_id,
+                step_context.persistent_turn_budget(),
             )
             .await?;
 
@@ -815,6 +816,9 @@ pub(crate) async fn run_turn(
                 let model_needs_follow_up = model_needs_follow_up && !worker_self_stop;
                 let needs_follow_up = model_needs_follow_up || has_pending_input || resume_prompt;
                 let token_limit_reached = token_status.token_limit_reached;
+                let model_replies = sess.state.lock().await.model_reply_window_count;
+                let reply_threshold = turn_context.config.model_reply_compact_threshold;
+                let reply_compact_due = reply_threshold > 0 && model_replies >= reply_threshold;
 
                 super::async_compaction::maybe_start(
                     &sess,
@@ -875,7 +879,7 @@ pub(crate) async fn run_turn(
                 let should_roll_over = reset_requested
                     || (auto_compaction_enabled
                         && needs_follow_up
-                        && (token_limit_reached || candidate.is_some()));
+                        && (token_limit_reached || candidate.is_some() || reply_compact_due));
                 if auto_compaction_enabled {
                     let allow_auto_compact_fallback = !should_roll_over && !token_limit_reached;
                     super::token_budget::maybe_record(
@@ -897,7 +901,7 @@ pub(crate) async fn run_turn(
                         CompactionReason::ContextLimit,
                         CompactionPhase::MidTurn,
                         candidate,
-                        if token_limit_reached || reset_requested {
+                        if token_limit_reached || reset_requested || reply_compact_due {
                             CompactionFallback::Foreground
                         } else {
                             CompactionFallback::Skip
@@ -1013,8 +1017,11 @@ pub(crate) async fn run_turn(
                     // Token-budget resets do not summarize, so preserve their existing rollover
                     // policy. Keep summarizing compaction in this task to serialize history updates.
                     let config = &turn_context.config;
+                    let post_turn_replies = sess.state.lock().await.model_reply_window_count;
+                    let reply_post_due = config.model_reply_compact_threshold > 0
+                        && post_turn_replies >= config.model_reply_compact_threshold;
                     if auto_summarization_enabled
-                        && config.model_post_turn_compact_threshold_percent > 0
+                        && (config.model_post_turn_compact_threshold_percent > 0 || reply_post_due)
                         && !sess.input_queue.has_pending_input(&sess.active_turn).await
                         && !cancellation_token.is_cancelled()
                     {
@@ -1026,7 +1033,7 @@ pub(crate) async fn run_turn(
                         let foreground_due = token_status.turn_end_compaction_threshold_reached;
                         let candidate =
                             super::async_compaction::take_ready(&sess, &turn_context).await;
-                        if (foreground_due || candidate.is_some())
+                        if (foreground_due || candidate.is_some() || reply_post_due)
                             && let Err(err) = run_auto_compact(
                                 &sess,
                                 Arc::clone(&step_context),
@@ -1035,7 +1042,7 @@ pub(crate) async fn run_turn(
                                 CompactionReason::ContextLimit,
                                 CompactionPhase::PostTurn,
                                 candidate,
-                                if foreground_due {
+                                if foreground_due || reply_post_due {
                                     CompactionFallback::Foreground
                                 } else {
                                     CompactionFallback::Skip

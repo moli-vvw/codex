@@ -303,7 +303,7 @@ impl App {
             .lines()
             .next()
             .filter(|name| !name.is_empty())
-            .unwrap_or("Untitled task");
+            .unwrap_or(crate::i18n::tr!("agents-untitled", "Untitled task"));
         let (title, description, label) = match action {
             AgentsOverviewAction::Archive
                 if self.app_server_target == crate::AppServerTarget::Cloud =>
@@ -315,14 +315,27 @@ impl App {
                 )
             }
             AgentsOverviewAction::Archive => (
-                format!("Archive “{name}”?"),
-                "This stops any running work in this task and its child agents, then archives them. Their history can be restored from the resume picker.",
-                "Archive task and child agents",
+                crate::i18n::tr_format!(
+                    "agents-confirm-archive",
+                    "Archive “{name}”?",
+                    name = &name
+                ),
+                crate::i18n::tr!(
+                    "agents-archive-explanation",
+                    "This stops any running work in this task and its child agents, then archives them. Their history can be restored from the resume picker."
+                ),
+                crate::i18n::tr!("agents-archive-children", "Archive task and child agents"),
             ),
             AgentsOverviewAction::Delete => (
                 format!("Permanently delete “{name}”?"),
-                "This stops running work and permanently deletes this task, its child agents, and its saved side chats.",
-                "Permanently delete task and history",
+                crate::i18n::tr!(
+                    "agents-delete-confirm-all",
+                    "This stops running work and permanently deletes this task, its child agents, and its saved side chats."
+                ),
+                crate::i18n::tr!(
+                    "agents-delete-history",
+                    "Permanently delete task and history"
+                ),
             ),
         };
         let app_event_tx = self.app_event_tx.clone();
@@ -334,7 +347,7 @@ impl App {
             ])),
             items: vec![
                 SelectionItem {
-                    name: "Cancel".to_string(),
+                    name: crate::i18n::tr!("ui-cancel", "Cancel").to_string(),
                     dismiss_on_select: true,
                     ..Default::default()
                 },
@@ -633,16 +646,19 @@ impl App {
             ];
             if attempted {
                 header.push(
-                    "Work may have stopped. Resume the task to continue, or retry the action."
-                        .dim()
-                        .into(),
+                    crate::i18n::tr!(
+                        "agents-may-have-stopped",
+                        "Work may have stopped. Resume the task to continue, or retry the action."
+                    )
+                    .dim()
+                    .into(),
                 );
             }
             self.chat_widget.show_selection_view(SelectionViewParams {
                 view_id: Some(ACTION_VIEW_ID),
                 header: Box::new(LifecycleHeader(header)),
                 items: vec![SelectionItem {
-                    name: "Back to agents".to_string(),
+                    name: crate::i18n::tr!("agents-back", "Back to agents").to_string(),
                     dismiss_on_select: true,
                     ..Default::default()
                 }],

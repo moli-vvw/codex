@@ -52,6 +52,23 @@ use std::sync::RwLock;
 
 const CHATGPT_USAGE_URL: &str = "https://chatgpt.com/settings/usage";
 
+fn status_card_style(role: &str, fallback: Style) -> Style {
+    crate::ccu_theme::active()
+        .and_then(|theme| theme.status_card_style(role))
+        .unwrap_or(fallback)
+}
+
+fn apply_status_card_role(mut spans: Vec<Span<'static>>, role: &str) -> Vec<Span<'static>> {
+    let Some(style) = crate::ccu_theme::active().and_then(|theme| theme.status_card_style(role))
+    else {
+        return spans;
+    };
+    for span in &mut spans {
+        span.style = span.style.patch(style);
+    }
+    spans
+}
+
 #[derive(Debug, Clone)]
 struct StatusContextWindowData {
     percent_remaining: i64,
@@ -389,17 +406,20 @@ impl StatusReport {
         let input_fmt = format_tokens_compact(self.token_usage.input);
         let output_fmt = format_tokens_compact(self.token_usage.output);
 
-        vec![
-            Span::from(total_fmt),
-            Span::from(" total "),
-            Span::from(" (").dim(),
-            Span::from(input_fmt).dim(),
-            Span::from(" input").dim(),
-            Span::from(" + ").dim(),
-            Span::from(output_fmt).dim(),
-            Span::from(" output").dim(),
-            Span::from(")").dim(),
-        ]
+        apply_status_card_role(
+            vec![
+                Span::from(total_fmt),
+                Span::from(" total "),
+                Span::from(" (").dim(),
+                Span::from(input_fmt).dim(),
+                Span::from(" input").dim(),
+                Span::from(" + ").dim(),
+                Span::from(output_fmt).dim(),
+                Span::from(" output").dim(),
+                Span::from(")").dim(),
+            ],
+            "usage",
+        )
     }
 
     fn context_window_spans(&self) -> Option<Vec<Span<'static>>> {
@@ -408,14 +428,21 @@ impl StatusReport {
         let used_fmt = format_tokens_compact(context.tokens_in_context);
         let window_fmt = format_tokens_compact(context.window);
 
-        Some(vec![
-            Span::from(format!("{percent}% left")),
-            Span::from(" (").dim(),
-            Span::from(used_fmt).dim(),
-            Span::from(" used / ").dim(),
-            Span::from(window_fmt).dim(),
-            Span::from(")").dim(),
-        ])
+        let mut spans = vec![Span::styled(
+            format!("{percent}% left"),
+            status_card_style("percent", Style::default()),
+        )];
+        spans.extend(apply_status_card_role(
+            vec![
+                Span::from(" (").dim(),
+                Span::from(used_fmt).dim(),
+                Span::from(" used / ").dim(),
+                Span::from(window_fmt).dim(),
+                Span::from(")").dim(),
+            ],
+            "usage",
+        ));
+        Some(spans)
     }
 
     fn rate_limit_rows(
@@ -429,7 +456,13 @@ impl StatusReport {
                 if rows_data.is_empty() {
                     return vec![formatter.row(
                         "Limits",
-                        vec![Span::from("not available for this account").dim()],
+                        vec![
+                                Span::from(crate::i18n::tr!(
+                                    "status-card-limits-unavailable",
+                                    "not available for this account"
+                                ))
+                                .dim(),
+                            ],
                     )];
                 }
 
@@ -439,30 +472,52 @@ impl StatusReport {
                 let mut lines = self.format_limit_rows(rows_data, available_inner_width, formatter);
                 lines.push(formatter.row(
                     "Warning",
-                    vec![Span::from(if state.refreshing_rate_limits {
-                        "limits may be stale - run /status again shortly."
-                    } else {
-                        "limits may be stale - start new turn to refresh."
-                    })
-                    .dim()],
+                    vec![
+                            Span::from(if state.refreshing_rate_limits {
+                                crate::i18n::tr!(
+                                    "status-card-limits-stale-run-status",
+                                    "limits may be stale - run /status again shortly."
+                                )
+                            } else {
+                                crate::i18n::tr!(
+                                    "status-card-limits-stale-new-turn",
+                                    "limits may be stale - start new turn to refresh."
+                                )
+                            })
+                            .dim(),
+                        ],
                 ));
                 lines
             }
             StatusRateLimitData::Unavailable => {
                 vec![formatter.row(
                     "Limits",
-                    vec![Span::from("not available for this account").dim()],
+                    vec![
+                            Span::from(crate::i18n::tr!(
+                                "status-card-limits-unavailable",
+                                "not available for this account"
+                            ))
+                            .dim(),
+                        ],
                 )]
             }
             StatusRateLimitData::Missing => {
                 vec![formatter.row(
                     "Limits",
-                    vec![Span::from(if state.refreshing_rate_limits {
-                        "refresh requested; run /status again shortly."
-                    } else {
-                        "data not available yet"
-                    })
-                    .dim()],
+                    vec![
+                            Span::from(if state.refreshing_rate_limits {
+                                crate::i18n::tr!(
+                                    "status-card-limits-refresh-requested",
+                                    "refresh requested; run /status again shortly."
+                                )
+                            } else {
+                                crate::i18n::tr!(
+                                    "status-card-limits-data-pending",
+                                    "data not available yet"
+                                )
+                            })
+                            .dim(),
+                        ],
                 )]
             }
         }
@@ -494,9 +549,15 @@ impl StatusReport {
                     };
                     value = summary.clone();
                     let full_value_spans = vec![
-                        Span::from(render_status_limit_progress_bar(percent_remaining)),
+                        Span::styled(
+                            render_status_limit_progress_bar(percent_remaining),
+                            status_card_style("progress", Style::default()),
+                        ),
                         Span::from(" "),
-                        Span::from(summary.clone()),
+                        Span::styled(
+                            summary.clone(),
+                            status_card_style("limits", Style::default()),
+                        ),
                     ];
                     // On narrow terminals, keep the percentage visible rather than
                     // letting the fixed-width progress bar crowd out the reset time.
@@ -505,7 +566,10 @@ impl StatusReport {
                     {
                         full_value_spans
                     } else {
-                        vec![Span::from(summary)]
+                        vec![Span::styled(
+                            summary,
+                            status_card_style("limits", Style::default()),
+                        )]
                     };
                     let base_spans = formatter.full_spans(row.label.as_str(), value_spans);
                     let base_line = Line::from(base_spans.clone());
@@ -580,10 +644,12 @@ impl StatusReport {
         seen: &mut BTreeSet<String>,
         labels: &mut Vec<String>,
     ) {
+        let limits_label = status_text("status-card-limits-label", "Limits");
+        let warning_label = status_text("status-card-warning-label", "Warning");
         match &state.rate_limits {
             StatusRateLimitData::Available(rows) => {
                 if rows.is_empty() {
-                    push_label(labels, seen, "Limits");
+                    push_label(labels, seen, &limits_label);
                 } else {
                     for row in rows {
                         push_label(labels, seen, row.label.as_str());
@@ -594,12 +660,16 @@ impl StatusReport {
                 for row in rows {
                     push_label(labels, seen, row.label.as_str());
                 }
-                push_label(labels, seen, "Warning");
+                push_label(labels, seen, &warning_label);
             }
-            StatusRateLimitData::Unavailable => push_label(labels, seen, "Limits"),
-            StatusRateLimitData::Missing => push_label(labels, seen, "Limits"),
+            StatusRateLimitData::Unavailable => push_label(labels, seen, &limits_label),
+            StatusRateLimitData::Missing => push_label(labels, seen, &limits_label),
         }
     }
+}
+
+fn status_text(key: &str, english: &str) -> String {
+    crate::i18n::global().text(key, None, || english.to_string())
 }
 
 fn status_permission_summary(
@@ -759,9 +829,11 @@ impl StatusReport {
                     (None, Some(plan)) => plan.clone(),
                     (None, None) => "ChatGPT".to_string(),
                 },
-                StatusAccountDisplay::ApiKey => {
-                    "API key configured (run codex login to use ChatGPT)".to_string()
-                }
+                StatusAccountDisplay::ApiKey => crate::i18n::tr!(
+                    "status-card-api-key-configured",
+                    "API key configured (run codex login to use ChatGPT)"
+                )
+                .to_string(),
             });
 
         let workspace = match &rate_limit_state.account {
@@ -815,7 +887,10 @@ impl StatusReport {
         let mut server = Vec::new();
         if let Some(remote_connection) = self.remote_connection.as_ref() {
             let value = if remote_connection.is_local_daemon {
-                Line::from("Local background server")
+                Line::from(crate::i18n::tr!(
+                    "status-card-local-server",
+                    "Local background server"
+                ))
             } else {
                 let mut spans = vec![remote_connection.address.clone().into()];
                 if let Some(version) = &remote_connection.version {
@@ -838,7 +913,11 @@ impl StatusReport {
 
         let directory_value = format_directory_display(&self.directory, /*max_width*/ None);
 
-        let model = formatter.row_with_value("Model", model_spans, self.model_id.clone());
+        let model = formatter.row_with_value(
+            "Model",
+            apply_status_card_role(model_spans, "model"),
+            self.model_id.clone(),
+        );
         let mut overview = if tabbed {
             let mut rows = server.clone();
             rows.push(model.clone());
@@ -857,8 +936,10 @@ impl StatusReport {
             vec![Span::from(directory_value)],
             self.directory.to_string_lossy().into_owned(),
         ));
-        configuration
-            .push(formatter.row("Permissions", vec![Span::from(self.permissions.clone())]));
+        configuration.push(formatter.row(
+            "Permissions",
+            apply_status_card_role(vec![Span::from(self.permissions.clone())], "permissions"),
+        ));
         configuration
             .push(formatter.row("Agents.md", vec![Span::from(self.agents_summary.clone())]));
 

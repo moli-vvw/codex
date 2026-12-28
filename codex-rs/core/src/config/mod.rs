@@ -709,6 +709,12 @@ pub struct Config {
     /// Zero disables turn-end compaction.
     pub model_post_turn_compact_threshold_percent: u8,
 
+    /// Model responses before starting reply-driven background pre-compaction (0 disables).
+    pub model_reply_compact_precompute_threshold: u32,
+
+    /// Model responses before internal safe-checkpoint compaction (0 disables).
+    pub model_reply_compact_threshold: u32,
+
     /// Percentage of the model's full context window at which background compaction starts.
     pub async_compaction_threshold_percent: u8,
 
@@ -4962,6 +4968,12 @@ impl Config {
             model_post_turn_compact_threshold_percent: cfg
                 .model_post_turn_compact_threshold_percent
                 .unwrap_or_default(),
+            model_reply_compact_precompute_threshold: cfg
+                .model_reply_compact_precompute_threshold
+                .unwrap_or(75),
+            model_reply_compact_threshold: cfg
+                .model_reply_compact_threshold
+                .unwrap_or(90),
             async_compaction_threshold_percent,
             model_provider_id,
             model_provider,

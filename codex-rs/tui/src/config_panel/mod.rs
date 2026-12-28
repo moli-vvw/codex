@@ -79,11 +79,11 @@ pub(crate) enum ResumeCurrentAvailability {
 
 fn reasoning_summary_label(summary: Option<ReasoningSummary>) -> &'static str {
     match summary {
-        None => "Auto (default)",
-        Some(ReasoningSummary::Auto) => "Auto",
-        Some(ReasoningSummary::Concise) => "Concise",
-        Some(ReasoningSummary::Detailed) => "Detailed",
-        Some(ReasoningSummary::None) => "None",
+        None => crate::i18n::tr_static("Auto (default)"),
+        Some(ReasoningSummary::Auto) => crate::i18n::tr_static("Auto"),
+        Some(ReasoningSummary::Concise) => crate::i18n::tr_static("Concise"),
+        Some(ReasoningSummary::Detailed) => crate::i18n::tr_static("Detailed"),
+        Some(ReasoningSummary::None) => crate::i18n::tr_static("None"),
     }
 }
 
@@ -233,11 +233,11 @@ impl ConfigSection {
 
     fn title(self) -> &'static str {
         match self {
-            Self::Appearance => "Appearance",
-            Self::Notifications => "Notifications",
-            Self::Input => "Input",
-            Self::Sessions => "Sessions",
-            Self::TextSelection => "Text selection",
+            Self::Appearance => crate::i18n::tr_static("Appearance"),
+            Self::Notifications => crate::i18n::tr_static("Notifications"),
+            Self::Input => crate::i18n::tr_static("Input"),
+            Self::Sessions => crate::i18n::tr_static("Sessions"),
+            Self::TextSelection => crate::i18n::tr_static("Text selection"),
         }
     }
 }
@@ -279,14 +279,14 @@ impl ConfigSettingValue {
                 enabled,
                 dependency_met: true,
                 ..
-            } => if *enabled { "[x] On" } else { "[ ] Off" }.to_string(),
+            } => if *enabled { crate::i18n::tr_static("[x] On") } else { crate::i18n::tr_static("[ ] Off") }.to_string(),
             Self::Editor { label, .. } => format!("{label} ›"),
-            Self::NotificationTest => "Send in 5s".to_string(),
+            Self::NotificationTest => crate::i18n::tr_static("Send in 5s").to_string(),
             Self::DependentToggle {
                 dependency_met: false,
                 ..
             }
-            | Self::Unavailable { .. } => "Unavailable".to_string(),
+            | Self::Unavailable { .. } => crate::i18n::tr_static("Unavailable").to_string(),
         }
     }
 }
@@ -299,22 +299,22 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
     let mut settings = vec![
         ConfigSetting {
             section: ConfigSection::Appearance,
-            label: "Theme",
-            description: "Choose a syntax color palette with a live preview",
+            label: crate::i18n::tr_static("Theme"),
+            description: crate::i18n::tr_static("Choose a syntax color palette with a live preview"),
             keywords: "colors dark light palette",
             value: ConfigEditor::Theme.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::Appearance,
-            label: "Effects",
-            description: "Configure animations and composer effects",
+            label: crate::i18n::tr_static("Effects"),
+            description: crate::i18n::tr_static("Configure animations and composer effects"),
             keywords: "animations motion accessibility spinner starfield stars composer stars",
             value: ConfigEditor::Effects.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::Appearance,
-            label: "Tips",
-            description: "Show helpful shortcuts and suggestions",
+            label: crate::i18n::tr_static("Tips"),
+            description: crate::i18n::tr_static("Show helpful shortcuts and suggestions"),
             keywords: "welcome hints tooltips",
             value: ConfigSettingValue::Toggle {
                 setting: ConfigToggle::Tips,
@@ -323,8 +323,8 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
         },
         ConfigSetting {
             section: ConfigSection::Appearance,
-            label: "Status line colors",
-            description: "Use theme colors for the model, branch, and other status line details",
+            label: crate::i18n::tr_static("Status line colors"),
+            description: crate::i18n::tr_static("Use theme colors for the model, branch, and other status line details"),
             keywords: "statusline footer colour",
             value: ConfigSettingValue::Toggle {
                 setting: ConfigToggle::StatusLineColors,
@@ -333,22 +333,22 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
         },
         ConfigSetting {
             section: ConfigSection::Appearance,
-            label: "Status line display",
-            description: "Choose and reorder the information below the composer",
+            label: crate::i18n::tr_static("Status line display"),
+            description: crate::i18n::tr_static("Choose and reorder the information below the composer"),
             keywords: "statusline footer model branch context",
             value: ConfigEditor::StatusLine.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::Appearance,
-            label: "Terminal title display",
-            description: "Choose and reorder the information in your terminal tab or window title",
+            label: crate::i18n::tr_static("Terminal title display"),
+            description: crate::i18n::tr_static("Choose and reorder the information in your terminal tab or window title"),
             keywords: "title tab window name",
             value: ConfigEditor::TerminalTitle.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::Notifications,
-            label: "Notifications",
-            description: "Let your terminal notify you when a turn finishes or approval is needed",
+            label: crate::i18n::tr_static("Notifications"),
+            description: crate::i18n::tr_static("Let your terminal notify you when a turn finishes or approval is needed"),
             keywords: "alerts bell completion approval",
             value: if status.custom_notification_filters {
                 ConfigSettingValue::Unavailable {
@@ -363,8 +363,8 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
         },
         ConfigSetting {
             section: ConfigSection::Notifications,
-            label: "Notify when",
-            description: "Notify only while you are away or while this terminal is focused too",
+            label: crate::i18n::tr_static("Notify when"),
+            description: crate::i18n::tr_static("Notify only while you are away or while this terminal is focused too"),
             keywords: "focus alerts background always unfocused",
             value: if notifications_enabled {
                 ConfigEditor::NotificationCondition.value(tui, status)
@@ -376,22 +376,22 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
         },
         ConfigSetting {
             section: ConfigSection::Notifications,
-            label: "Test notification",
-            description: "Send in 5 seconds so you can switch apps before the notification appears",
+            label: crate::i18n::tr_static("Test notification"),
+            description: crate::i18n::tr_static("Send in 5 seconds so you can switch apps before the notification appears"),
             keywords: "alerts bell sound test",
             value: ConfigSettingValue::NotificationTest,
         },
         ConfigSetting {
             section: ConfigSection::Input,
-            label: "Keyboard shortcuts",
-            description: "Browse actions and remap their keys",
+            label: crate::i18n::tr_static("Keyboard shortcuts"),
+            description: crate::i18n::tr_static("Browse actions and remap their keys"),
             keywords: "keymap bindings hotkeys",
             value: ConfigEditor::Keyboard.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::Input,
-            label: "Start in Vim mode",
-            description: "Start new composers in Vim mode and use /vim for the current composer",
+            label: crate::i18n::tr_static("Start in Vim mode"),
+            description: crate::i18n::tr_static("Start new composers in Vim mode and use /vim for the current composer"),
             keywords: "editor modal normal",
             value: ConfigSettingValue::Toggle {
                 setting: ConfigToggle::StartInVimMode,
@@ -400,8 +400,8 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
         },
         ConfigSetting {
             section: ConfigSection::Input,
-            label: "Paste detection",
-            description: "Recognize pasted-text bursts and keep multiline input together",
+            label: crate::i18n::tr_static("Paste detection"),
+            description: crate::i18n::tr_static("Recognize pasted-text bursts and keep multiline input together"),
             keywords: "burst clipboard multiline",
             value: ConfigSettingValue::Toggle {
                 setting: ConfigToggle::PasteDetection,
@@ -410,15 +410,15 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
         },
         ConfigSetting {
             section: ConfigSection::Input,
-            label: "Mouse scroll speed",
-            description: "Adjust how far the fullscreen transcript scrolls with the mouse wheel",
+            label: crate::i18n::tr_static("Mouse scroll speed"),
+            description: crate::i18n::tr_static("Adjust how far the fullscreen transcript scrolls with the mouse wheel"),
             keywords: "wheel scrolling speed multiplier trackpad",
             value: ConfigEditor::MouseScrollSpeed.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::Sessions,
-            label: "Automatic recaps",
-            description: "Prepare recaps while the terminal is unfocused",
+            label: crate::i18n::tr_static("Automatic recaps"),
+            description: crate::i18n::tr_static("Prepare recaps while the terminal is unfocused"),
             keywords: "summary background",
             value: ConfigSettingValue::Toggle {
                 setting: ConfigToggle::AutomaticRecaps,
@@ -427,43 +427,43 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
         },
         ConfigSetting {
             section: ConfigSection::Sessions,
-            label: "Session picker layout",
-            description: "Choose tighter rows or a roomier list when resuming and forking conversations",
+            label: crate::i18n::tr_static("Session picker layout"),
+            description: crate::i18n::tr_static("Choose tighter rows or a roomier list when resuming and forking conversations"),
             keywords: "dense comfortable spacing resume fork",
             value: ConfigEditor::SessionPickerLayout.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::Sessions,
-            label: "Resume directory",
-            description: "Choose which working directory to use when the current directory and saved session differ",
+            label: crate::i18n::tr_static("Resume directory"),
+            description: crate::i18n::tr_static("Choose which working directory to use when the current directory and saved session differ"),
             keywords: "cwd folder path fork ask",
             value: ConfigEditor::ResumeDirectory.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::Sessions,
-            label: "Model providers",
-            description: "Choose the default provider for new chats on the connected server",
+            label: crate::i18n::tr_static("Model providers"),
+            description: crate::i18n::tr_static("Choose the default provider for new chats on the connected server"),
             keywords: "provider gateway endpoint model default",
             value: ConfigEditor::ModelProviders.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::Sessions,
-            label: "Reasoning summary",
-            description: "Choose the reasoning summary style for new chats on the connected server",
+            label: crate::i18n::tr_static("Reasoning summary"),
+            description: crate::i18n::tr_static("Choose the reasoning summary style for new chats on the connected server"),
             keywords: "model thinking concise detailed none auto",
             value: ConfigEditor::ReasoningSummary.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::TextSelection,
-            label: "Copy on select",
-            description: "Copy transcript, footer, and composer selections on release; Auto follows terminal defaults",
+            label: crate::i18n::tr_static("Copy on select"),
+            description: crate::i18n::tr_static("Copy transcript, footer, and composer selections on release; Auto follows terminal defaults"),
             keywords: "clipboard mouse selection automatic drag",
             value: ConfigEditor::CopyOnSelect.value(tui, status),
         },
         ConfigSetting {
             section: ConfigSection::TextSelection,
-            label: "Deselect after copy",
-            description: "Remove read-only transcript and footer highlights after automatic copy succeeds",
+            label: crate::i18n::tr_static("Deselect after copy"),
+            description: crate::i18n::tr_static("Remove read-only transcript and footer highlights after automatic copy succeeds"),
             keywords: "clipboard deselect clear highlight automatic mouse selection",
             value: ConfigSettingValue::DependentToggle {
                 setting: ConfigToggle::CopyOnSelectClearSelection,
@@ -474,7 +474,7 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
         },
         ConfigSetting {
             section: ConfigSection::TextSelection,
-            label: "Right-click paste",
+            label: crate::i18n::tr_static("Right-click paste"),
             description: status
                 .right_click_paste
                 .err()
@@ -486,8 +486,8 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
     if status.transcript_mode.is_owned() {
         settings.push(ConfigSetting {
             section: ConfigSection::Sessions,
-            label: "Collapse turn details",
-            description: "Summarize tool calls in the conversation",
+            label: crate::i18n::tr_static("Collapse turn details"),
+            description: crate::i18n::tr_static("Summarize tool calls in the conversation"),
             keywords: "collapse_turn_details fullscreen transcript expand history",
             value: ConfigSettingValue::Toggle {
                 setting: ConfigToggle::CollapseTurnDetails,
@@ -498,8 +498,8 @@ fn settings(tui: &Tui, status: ConfigPanelStatus) -> Vec<ConfigSetting> {
     if status.workspace_enabled {
         settings.push(ConfigSetting {
             section: ConfigSection::Sessions,
-            label: "Auto-close Command Center",
-            description: "Close the sidebar after you switch chats in /agents",
+            label: crate::i18n::tr_static("Auto-close Command Center"),
+            description: crate::i18n::tr_static("Close the sidebar after you switch chats in /agents"),
             keywords: "close_command_center_on_chat_switch agents sidebar auto close task",
             value: ConfigSettingValue::Toggle {
                 setting: ConfigToggle::AutoCloseCommandCenter,

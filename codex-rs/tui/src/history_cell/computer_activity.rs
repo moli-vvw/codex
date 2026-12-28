@@ -226,10 +226,10 @@ impl HistoryCell for ComputerActivityCell {
             let failed = call.success() == Some(false);
             let summary = if failed {
                 match error_preview(call) {
-                    Some(error) if width < 60 => format!("Failed: {error}"),
+                    Some(error) if width < 60 => format!("{}{error}", crate::i18n::tr_static("Failed: ")),
                     Some(error) => {
                         let title = preview(title, usize::from(width) / 3);
-                        format!("Failed: {title} — {error}")
+                        format!("{}{title} — {error}", crate::i18n::tr_static("Failed: "))
                     }
                     None => format!("Failed: {title}"),
                 }

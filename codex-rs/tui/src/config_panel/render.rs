@@ -55,8 +55,8 @@ pub(crate) fn reasoning_summary(
         ReasoningSummary::None,
     ];
     SelectionViewParams {
-        title: Some("Reasoning summary".into()),
-        subtitle: Some("Choose the reasoning summary style for new chats".into()),
+        title: Some(crate::i18n::tr_static("Reasoning summary").to_string()),
+        subtitle: Some(crate::i18n::tr_static("Choose the reasoning summary style for new chats").to_string()),
         footer_hint: Some(picker_hint_line_for_keymap(keymap)),
         initial_selected_idx: choices.iter().position(|choice| *choice == current),
         allow_input_when_disconnected: true,
@@ -121,8 +121,8 @@ pub(crate) fn effects_with_toggle_states(
         .unwrap_or(tui.animations);
     SelectionViewParams {
         view_id: Some(EFFECTS_VIEW_ID),
-        title: Some("Effects".to_string()),
-        subtitle: Some("Configure visual effects".to_string()),
+        title: Some(crate::i18n::tr_static("Effects").to_string()),
+        subtitle: Some(crate::i18n::tr_static("Configure visual effects").to_string()),
         footer_hint: Some(footer_hint_items_line(&footer_hint)),
         allow_input_when_disconnected: true,
         items: settings
@@ -135,7 +135,7 @@ pub(crate) fn effects_with_toggle_states(
                     .unwrap_or_else(|| setting.enabled(tui));
                 let available = setting != ConfigToggle::ComposerStars || animations_enabled;
                 SelectionItem {
-                    name: label.to_string(),
+                    name: crate::i18n::tr_static(label).to_string(),
                     toggle: Some(SelectionToggle {
                         is_on: enabled,
                         action: Box::new(move |enabled, tx| {
@@ -150,7 +150,7 @@ pub(crate) fn effects_with_toggle_states(
                         .unwrap_or_default(),
                     checkbox_toggle: available,
                     toggle_placeholder: (!available).then_some(SELECTION_TOGGLE_UNAVAILABLE_PREFIX),
-                    description: available.then(|| description.to_string()),
+                    description: available.then(|| crate::i18n::tr_static(description).to_string()),
                     disabled_reason: (!available)
                         .then(|| "Turn on Animations to show Astra task stars".to_string()),
                     dismiss_on_select: false,
@@ -176,8 +176,8 @@ pub(crate) fn mouse_scroll_speed(
         }
     };
     SelectionViewParams {
-        title: Some("Mouse scroll speed".to_string()),
-        subtitle: Some("Choose a mouse-wheel speed for the fullscreen transcript".to_string()),
+        title: Some(crate::i18n::tr_static("Mouse scroll speed").to_string()),
+        subtitle: Some(crate::i18n::tr_static("Choose a mouse-wheel speed for the fullscreen transcript").to_string()),
         footer_hint: Some(picker_hint_line_for_keymap(keymap)),
         initial_selected_idx: Some(selected),
         allow_input_when_disconnected: true,
@@ -185,7 +185,7 @@ pub(crate) fn mouse_scroll_speed(
             .into_iter()
             .map(|speed| SelectionItem {
                 name: if speed == 1.0 {
-                    "1× (default)".to_string()
+                    crate::i18n::tr_static("1× (default)").to_string()
                 } else {
                     format!("{speed}×")
                 },
@@ -215,10 +215,8 @@ pub(crate) fn notification_condition(
         ("Always", NotificationCondition::Always),
     ];
     SelectionViewParams {
-        title: Some("Notify when".to_string()),
-        subtitle: Some(
-            "Notify only while you are away or while this terminal is focused too".to_string(),
-        ),
+        title: Some(crate::i18n::tr_static("Notify when").to_string()),
+        subtitle: Some(crate::i18n::tr_static("Notify only while you are away or while this terminal is focused too").to_string()),
         footer_hint: Some(picker_hint_line_for_keymap(keymap)),
         initial_selected_idx: conditions
             .iter()
@@ -227,7 +225,7 @@ pub(crate) fn notification_condition(
         items: conditions
             .into_iter()
             .map(|(label, condition)| SelectionItem {
-                name: label.to_string(),
+                name: crate::i18n::tr_static(label).to_string(),
                 is_current: condition == current,
                 actions: vec![Box::new(move |tx| {
                     tx.send(AppEvent::SaveConfigPreference(
@@ -255,18 +253,15 @@ pub(crate) fn copy_on_select(
         ("Off", CopyOnSelect::Never),
     ];
     SelectionViewParams {
-        title: Some("Copy on select".to_string()),
-        subtitle: Some(
-            "Copy transcript, footer, and composer selections on release; Auto follows terminal defaults"
-                .to_string(),
-        ),
+        title: Some(crate::i18n::tr_static("Copy on select").to_string()),
+        subtitle: Some(crate::i18n::tr_static("Copy transcript, footer, and composer selections on release; Auto follows terminal defaults").to_string()),
         footer_hint: Some(picker_hint_line_for_keymap(keymap)),
         initial_selected_idx: modes.iter().position(|(_, mode)| *mode == current),
         allow_input_when_disconnected: true,
         items: modes
             .into_iter()
             .map(|(label, mode)| SelectionItem {
-                name: label.to_string(),
+                name: crate::i18n::tr_static(label).to_string(),
                 is_current: mode == current,
                 actions: vec![Box::new(move |tx| {
                     tx.send(AppEvent::SaveConfigPreference(
@@ -294,15 +289,15 @@ pub(crate) fn right_click_paste(
         ("Off", RightClickPaste::Off),
     ];
     SelectionViewParams {
-        title: Some("Right-click paste".to_string()),
-        subtitle: Some(super::RIGHT_CLICK_PASTE_DESCRIPTION.to_string()),
+        title: Some(crate::i18n::tr_static("Right-click paste").to_string()),
+        subtitle: Some(crate::i18n::tr_static(super::RIGHT_CLICK_PASTE_DESCRIPTION).to_string()),
         footer_hint: Some(picker_hint_line_for_keymap(keymap)),
         initial_selected_idx: modes.iter().position(|(_, mode)| *mode == current),
         allow_input_when_disconnected: true,
         items: modes
             .into_iter()
             .map(|(label, mode)| SelectionItem {
-                name: label.to_string(),
+                name: crate::i18n::tr_static(label).to_string(),
                 is_current: mode == current,
                 actions: vec![Box::new(move |tx| {
                     tx.send(AppEvent::SaveConfigPreference(
@@ -329,18 +324,15 @@ pub(crate) fn session_picker_layout(
         ("Comfortable", SessionPickerViewMode::Comfortable),
     ];
     SelectionViewParams {
-        title: Some("Session picker layout".to_string()),
-        subtitle: Some(
-            "Choose tighter rows or a roomier list when resuming and forking conversations"
-                .to_string(),
-        ),
+        title: Some(crate::i18n::tr_static("Session picker layout").to_string()),
+        subtitle: Some(crate::i18n::tr_static("Choose tighter rows or a roomier list when resuming and forking conversations").to_string()),
         footer_hint: Some(picker_hint_line_for_keymap(keymap)),
         initial_selected_idx: modes.iter().position(|(_, mode)| *mode == current),
         allow_input_when_disconnected: true,
         items: modes
             .into_iter()
             .map(|(label, mode)| SelectionItem {
-                name: label.to_string(),
+                name: crate::i18n::tr_static(label).to_string(),
                 is_current: mode == current,
                 actions: vec![Box::new(move |tx| {
                     tx.send(AppEvent::SaveConfigPreference(
@@ -369,18 +361,15 @@ pub(crate) fn resume_directory(
         ("Session directory", Some(ResumeCwdMode::Session)),
     ];
     SelectionViewParams {
-        title: Some("Resume directory".to_string()),
-        subtitle: Some(
-            "Choose the working directory when resuming, with --cd taking precedence for this session"
-                .to_string(),
-        ),
+        title: Some(crate::i18n::tr_static("Resume directory").to_string()),
+        subtitle: Some(crate::i18n::tr_static("Choose the working directory when resuming, with --cd taking precedence for this session").to_string()),
         footer_hint: Some(picker_hint_line_for_keymap(keymap)),
         initial_selected_idx: modes.iter().position(|(_, mode)| *mode == current),
         allow_input_when_disconnected: true,
         items: modes
             .into_iter()
             .map(|(label, mode)| SelectionItem {
-                name: label.to_string(),
+                name: crate::i18n::tr_static(label).to_string(),
                 is_current: mode == current,
                 disabled_reason: if mode == Some(ResumeCwdMode::Current)
                     && matches!(

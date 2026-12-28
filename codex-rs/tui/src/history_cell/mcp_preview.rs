@@ -117,9 +117,9 @@ impl McpToolCallCell {
                     if error.lines().take(DETAIL_PREVIEW_LINES + 1).count() <= DETAIL_PREVIEW_LINES
                     {
                         if let Some(first) = details.front_mut() {
-                            first.insert_str(0, "Error: ");
+                            first.insert_str(0, crate::i18n::tr_static("Error: "));
                         } else {
-                            details.push_front("Error: ".to_owned());
+                            details.push_front(crate::i18n::tr_static("Error: ").to_owned());
                         }
                     }
                 }

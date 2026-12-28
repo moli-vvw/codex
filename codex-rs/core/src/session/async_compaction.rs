@@ -62,6 +62,11 @@ pub(super) async fn maybe_start(
     (turn_state, auth_owner): (Option<String>, Option<AuthOwner>),
 ) {
     let turn_context = &step_context.turn;
+    let reply_precompute = {
+        let state = sess.state.lock().await;
+        turn_context.config.model_reply_compact_precompute_threshold > 0
+            && state.model_reply_window_count >= turn_context.config.model_reply_compact_precompute_threshold
+    };
     // Let the foreground establish the backend's model pin before starting a parallel request.
     if matches!(phase, CompactionPhase::PreTurn) && turn_state.is_none() {
         return;
@@ -76,9 +81,10 @@ pub(super) async fn maybe_start(
             .model_info
             .resolved_context_window()
             .is_none_or(|limit| {
-                i128::from(token_status.active_context_tokens) * 100
-                    < i128::from(limit)
-                        * i128::from(turn_context.config.async_compaction_threshold_percent)
+                !reply_precompute
+                    && i128::from(token_status.active_context_tokens) * 100
+                        < i128::from(limit)
+                            * i128::from(turn_context.config.async_compaction_threshold_percent)
             })
     {
         return;
@@ -98,10 +104,14 @@ pub(super) async fn maybe_start(
         if turn_cancellation.is_cancelled()
             || sess.shutting_down.is_cancelled()
             || state.async_compaction.last_attempt.as_ref() == Some(&attempt)
+            || (reply_precompute && state.reply_precompute_started)
             || state.history.annotated_items().is_empty()
             || sess.services.model_client.auth_owner() != auth_owner
         {
             return;
+        }
+        if reply_precompute {
+            state.reply_precompute_started = true;
         }
 
         // Capture the arguments now; the async preparation body runs after the lock is released.

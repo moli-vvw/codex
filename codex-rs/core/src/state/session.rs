@@ -97,6 +97,8 @@ pub(crate) struct SessionState {
     pub(crate) history_reset: CancellationToken,
     pub(crate) latest_rate_limits: Option<RateLimitSnapshot>,
     pub(crate) latest_token_usage_record: Option<TokenUsageRecord>,
+    pub(crate) model_reply_window_count: u32,
+    pub(crate) reply_precompute_started: bool,
     pub(crate) mcp_dependency_prompted: HashSet<String>,
     /// Settings used by the latest regular user turn, used for turn-to-turn
     /// model/realtime handling on subsequent regular turns (including full-context
@@ -158,6 +160,8 @@ impl SessionState {
             history_reset: CancellationToken::new(),
             latest_rate_limits: None,
             latest_token_usage_record: None,
+            model_reply_window_count: 0,
+            reply_precompute_started: false,
             last_sampling_cot_removed: None,
             mcp_dependency_prompted: HashSet::new(),
             previous_turn_settings: None,
@@ -268,6 +272,9 @@ impl SessionState {
         sampling_model: Option<&str>,
         usage: &TokenUsage,
     ) -> TokenUsageRecord {
+        if sampling_model.is_some() {
+            self.model_reply_window_count = self.model_reply_window_count.saturating_add(1);
+        }
         let mut turn_token_usage = self
             .latest_token_usage_record
             .as_ref()

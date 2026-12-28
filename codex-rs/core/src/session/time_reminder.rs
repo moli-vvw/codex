@@ -389,6 +389,7 @@ pub(super) async fn maybe_record_current_time_reminder(
     sess: &Session,
     step: &StepContext,
     window_id: &str,
+    budget: Option<&PersistentTurnBudget>,
 ) -> CodexResult<()> {
     let turn_context = &step.turn;
     let reminder = turn_context.config.current_time_reminder.filter(|_| {

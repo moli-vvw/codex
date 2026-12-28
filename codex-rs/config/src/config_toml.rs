@@ -201,6 +201,12 @@ pub struct ConfigToml {
     #[schemars(range(min = 0, max = 100))]
     pub model_post_turn_compact_threshold_percent: Option<u8>,
 
+    /// Start background pre-compaction after this many model responses (0 disables, default 75).
+    pub model_reply_compact_precompute_threshold: Option<u32>,
+
+    /// Compact in the next internal safe checkpoint after this many model responses (0 disables, default 90).
+    pub model_reply_compact_threshold: Option<u32>,
+
     /// Default approval policy for executing commands.
     #[schemars(with = "Option<crate::schema::ConfigAskForApproval>")]
     pub approval_policy: Option<AskForApproval>,

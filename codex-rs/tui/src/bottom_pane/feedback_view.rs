@@ -24,6 +24,10 @@ const BASE_CLI_BUG_ISSUE_URL: &str =
 /// Internal routing link for employee feedback follow-ups. This must not be shown to external users.
 const CODEX_FEEDBACK_INTERNAL_URL: &str = "http://go/codex-feedback-internal";
 
+fn feedback_text(key: &str, english: &'static str) -> String {
+    crate::i18n::global().text(key, None, || english.to_string())
+}
+
 /// The target audience for feedback disclosure and follow-up instructions.
 ///
 /// This controls displayed copy and links, not feedback upload behavior.
@@ -58,17 +62,35 @@ pub(crate) fn feedback_success_cell(
     feedback_audience: FeedbackAudience,
 ) -> history_cell::WebHyperlinkHistoryCell {
     let prefix = if include_logs {
-        "• Feedback uploaded."
+        feedback_text("feedback-success-uploaded", "• Feedback uploaded.")
     } else {
-        "• Feedback recorded (no logs)."
+        feedback_text(
+            "feedback-success-recorded-no-logs",
+            "• Feedback recorded (no logs).",
+        )
     };
     let issue_url = issue_url_for_category(category, thread_id, feedback_audience);
     let mut lines = vec![Line::from(match issue_url.as_ref() {
         Some(_) if feedback_audience == FeedbackAudience::OpenAiEmployee => {
-            format!("{prefix} You can share this in #codex-feedback:")
+            format!(
+                "{prefix} {}",
+                feedback_text(
+                    "feedback-success-share-internal",
+                    "You can share this in #codex-feedback:",
+                )
+            )
         }
-        Some(_) => format!("{prefix} Please open an issue using the following URL:"),
-        None => format!("{prefix} Thanks for the feedback!"),
+        Some(_) => format!(
+            "{prefix} {}",
+            feedback_text(
+                "feedback-success-open-issue",
+                "Please open an issue using the following URL:",
+            )
+        ),
+        None => format!(
+            "{prefix} {}",
+            feedback_text("feedback-success-thanks", "Thanks for the feedback!")
+        ),
     })];
     match issue_url {
         Some(url) if feedback_audience == FeedbackAudience::OpenAiEmployee => {
@@ -101,16 +123,34 @@ pub(crate) fn feedback_success_cell(
                 ]),
                 "".into(),
                 Line::from(vec![
-                    "  Or mention your thread ID ".into(),
+                    format!(
+                        "  {} ",
+                        feedback_text(
+                            "feedback-success-thread-prefix",
+                            "Or mention your thread ID",
+                        )
+                    )
+                    .into(),
                     thread_id.to_string().bold(),
-                    " in an existing issue.".into(),
+                    format!(
+                        " {}",
+                        feedback_text("feedback-success-thread-suffix", "in an existing issue.",)
+                    )
+                    .into(),
                 ]),
             ]);
         }
         None => {
             lines.extend([
                 "".into(),
-                Line::from(vec!["  Thread ID: ".into(), thread_id.to_string().bold()]),
+                Line::from(vec![
+                    format!(
+                        "  {} ",
+                        feedback_text("feedback-success-thread-id", "Thread ID:")
+                    )
+                    .into(),
+                    thread_id.to_string().bold(),
+                ]),
             ]);
         }
     }
@@ -161,37 +201,36 @@ pub(crate) fn feedback_selection_params(
     share: Option<FeedbackShareTarget>,
 ) -> super::SelectionViewParams {
     super::SelectionViewParams {
-        title: Some("How was this?".to_string()),
+        title: Some(feedback_text("feedback-selection-title", "How was this?")),
         items: vec![
             make_feedback_item(
-                share.clone(),
-                "bug",
-                "Crash, error message, hang, or broken UI/behavior",
+share.clone(),
+                crate::i18n::tr!("feedback-category-bug", "bug"),
+                crate::i18n::tr!("feedback-category-bug-description", "Crash, error message, hang, or broken UI/behavior"),
                 FeedbackCategory::Bug,
             ),
             make_feedback_item(
                 share.clone(),
-                "bad result",
-                "Output was off-target, incorrect, incomplete, or unhelpful",
+                crate::i18n::tr!("feedback-category-bad-result", "bad result"),
+                crate::i18n::tr!("feedback-category-bad-result-description", "Output was off-target, incorrect, incomplete, or unhelpful"),
                 FeedbackCategory::BadResult,
             ),
             make_feedback_item(
                 share.clone(),
-                "good result",
-                "Helpful, correct, high‑quality, or delightful result worth celebrating",
+                crate::i18n::tr!("feedback-category-good-result", "good result"),
+                crate::i18n::tr!("feedback-category-good-result-description", "Helpful, correct, high‑quality, or delightful result worth celebrating"),
                 FeedbackCategory::GoodResult,
             ),
             make_feedback_item(
                 share.clone(),
-                "safety check",
-                "Benign usage blocked due to safety checks or refusals",
+                crate::i18n::tr!("feedback-category-safety-check", "safety check"),
+                crate::i18n::tr!("feedback-category-safety-check-description", "Benign usage blocked due to safety checks or refusals"),
                 FeedbackCategory::SafetyCheck,
             ),
             make_feedback_item(
                 share,
-                "other",
-                "Slowness, feature suggestion, UX feedback, or anything else",
-                FeedbackCategory::Other,
+                crate::i18n::tr!("feedback-category-other", "other"),
+                crate::i18n::tr!("feedback-category-other-description", "Slowness, feature suggestion, UX feedback, or anything else"),                FeedbackCategory::Other,
             ),
         ],
         ..super::SelectionViewParams::picker()
@@ -260,12 +299,20 @@ pub(crate) fn feedback_consent_params(
         .into(),
         Line::from(vec![
             "  • ".into(),
-            format!("{CODEX_APPS_TOOLS_CACHE_ATTACHMENT_FILENAME} (if available)").into(),
+            format!(
+                "{CODEX_APPS_TOOLS_CACHE_ATTACHMENT_FILENAME} {}",
+                feedback_text("feedback-if-available", "(if available)")
+            )
+            .into(),
         ])
         .into(),
         Line::from(vec![
             "  • ".into(),
-            format!("{CODEX_APP_DIRECTORY_CACHE_ATTACHMENT_FILENAME} (if available)").into(),
+            format!(
+                "{CODEX_APP_DIRECTORY_CACHE_ATTACHMENT_FILENAME} {}",
+                feedback_text("feedback-if-available", "(if available)")
+            )
+            .into(),
         ])
         .into(),
         Line::from(vec![
@@ -303,7 +350,16 @@ pub(crate) fn feedback_consent_params(
     }
     if should_show_feedback_connectivity_details(category, feedback_diagnostics) {
         header_lines.push(Line::from("").into());
-        header_lines.push(Line::from("Connectivity diagnostics".bold()).into());
+        header_lines.push(
+            Line::from(
+                feedback_text(
+                    "feedback-connectivity-diagnostics",
+                    "Connectivity diagnostics",
+                )
+                .bold(),
+            )
+            .into(),
+        );
         for diagnostic in feedback_diagnostics.diagnostics() {
             header_lines
                 .push(Line::from(vec!["  - ".into(), diagnostic.headline.clone().into()]).into());

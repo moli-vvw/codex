@@ -104,19 +104,25 @@ impl ChatWidget {
         let scope = self.picker_scope(&model, effort.as_ref());
         let mut hints = Vec::new();
         if let Some(accept) = keymap.primary_hint(ListAction::Accept) {
-            let label = match scope {
-                PickerScope::Session => " session",
-                PickerScope::PlanPrompt => " scope · ",
-                PickerScope::Default if effort == Some(ReasoningEffortConfig::Ultra) => " apply · ",
-                PickerScope::Default => " default · ",
+let label = match scope {
+                PickerScope::Session => crate::i18n::tr!("model-picker-hint-session", " session"),
+                PickerScope::PlanPrompt => crate::i18n::tr!("model-picker-hint-plan-scope", " scope · "),
+                PickerScope::Default if effort == Some(ReasoningEffortConfig::Ultra) => crate::i18n::tr!("model-picker-hint-apply", " apply · "),
+                PickerScope::Default => crate::i18n::tr!("model-picker-hint-default", " default · "),
             };
             hints.extend([accept.into(), label.dim()]);
         }
         if !matches!(scope, PickerScope::Session) || hints.is_empty() {
-            hints.extend([key.into(), " session".dim()]);
-        }
+            hints.extend([
+                key.into(),
+                crate::i18n::tr!("model-picker-hint-session", " session").dim(),
+            ]);        }
         if let Some(cancel) = keymap.primary_hint(ListAction::Cancel) {
-            hints.extend([" · ".dim(), cancel.into(), " back".dim()]);
+            hints.extend([
+                " · ".dim(),
+                cancel.into(),
+                crate::i18n::tr!("model-picker-hint-back", " back").dim(),
+            ]);
         }
         Some(SelectionSecondaryAction {
             key,

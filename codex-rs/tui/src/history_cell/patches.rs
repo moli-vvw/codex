@@ -30,12 +30,13 @@ impl HistoryCell for PatchHistoryCell {
         let mut paths = self.changes.keys();
         let label = match (paths.next(), paths.next()) {
             (Some(path), None) => format!(
-                "Edited {}",
+                "{} {}",
+                crate::i18n::tr_static("Edited"),
                 path.file_name()
                     .unwrap_or(path.as_os_str())
                     .to_string_lossy()
             ),
-            _ => "Edited files".into(),
+            _ => crate::i18n::tr_static("Edited files").into(),
         };
         vec![label]
     }
@@ -107,7 +108,7 @@ pub(crate) struct PatchFailureCell {
 
 impl HistoryCell for PatchFailureCell {
     fn tool_call_labels(&self) -> Vec<String> {
-        vec!["Failed to apply patch".into()]
+        vec![crate::i18n::tr_static("Failed to apply patch").into()]
     }
 
     fn activity_ids(&self) -> Vec<String> {
@@ -124,9 +125,9 @@ impl HistoryCell for PatchFailureCell {
     }
 
     fn transcript_hyperlink_lines(&self, width: u16) -> Vec<HyperlinkLine> {
-        let mut lines = vec![Line::from("✘ Failed to apply patch".magenta().bold()).into()];
+        let mut lines = vec![Line::from(crate::i18n::tr_static("✘ Failed to apply patch").magenta().bold()).into()];
         let error = if self.stderr.trim().is_empty() {
-            "(error details unavailable)"
+            crate::i18n::tr_static("(error details unavailable)")
         } else {
             &self.stderr
         };
@@ -146,7 +147,7 @@ impl HistoryCell for PatchFailureCell {
     }
 
     fn raw_lines(&self) -> Vec<Line<'static>> {
-        let mut lines = vec![Line::from("Failed to apply patch")];
+        let mut lines = vec![Line::from(crate::i18n::tr_static("Failed to apply patch"))];
         lines.extend(plain_lines(ansi_escape(&self.stderr).lines));
         lines
     }
@@ -155,7 +156,7 @@ impl HistoryCell for PatchFailureCell {
         let mut lines: Vec<Line<'static>> = Vec::new();
 
         // Failure title
-        lines.push(Line::from("✘ Failed to apply patch".magenta().bold()));
+        lines.push(Line::from(crate::i18n::tr_static("✘ Failed to apply patch").magenta().bold()));
 
         if !self.stderr.trim().is_empty() {
             let output = output_lines(

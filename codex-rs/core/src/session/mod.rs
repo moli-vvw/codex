@@ -5688,6 +5688,8 @@ impl Session {
                 },
             );
             state.reasoning_effort_pin = ReasoningEffortPin::UseFirstRequest;
+            state.model_reply_window_count = 0;
+            state.reply_precompute_started = false;
             state
                 .history
                 .set_world_state_baseline(world_state_baseline.clone());

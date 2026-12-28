@@ -7,6 +7,7 @@
 //! learn what would change before applying for real.
 
 use codex_protocol::shell_environment::scrub_non_inheritable_env_vars;
+use codex_utils_process::background_command;
 use once_cell::sync::Lazy;
 use regex::Regex;
 use std::ffi::OsStr;
