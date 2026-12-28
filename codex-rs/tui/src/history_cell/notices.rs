@@ -133,6 +133,7 @@ impl HistoryCell for UpdateAvailableHistoryCell {
     }
 }
 pub(crate) fn new_warning_event(message: String) -> WarningHistoryCell {
+    let display_message = crate::i18n::tr_ui(&message);
     let style = crate::style::status_style(crate::style::StatusTone::Attention);
     WarningHistoryCell {
         server_version_notice: false,
@@ -140,7 +141,7 @@ pub(crate) fn new_warning_event(message: String) -> WarningHistoryCell {
         key: message.clone(),
         diagnostic: message.clone(),
         details: PrefixedWrappedHistoryCell::new(
-            message.set_style(style),
+            display_message.set_style(style),
             "⚠ ".set_style(style),
             "  ",
         ),
@@ -378,6 +379,8 @@ impl HistoryCell for DeprecationNoticeCell {
     }
 }
 pub(crate) fn new_info_event(message: String, hint: Option<String>) -> PlainHistoryCell {
+    let message = crate::i18n::tr_ui(&message);
+    let hint = hint.map(|h| crate::i18n::tr_ui(&h));
     let mut line = vec!["• ".dim(), message.into()];
     if let Some(hint) = hint {
         line.push(" ".into());
@@ -393,7 +396,7 @@ pub(crate) struct InterruptionNotice(pub(crate) Option<String>);
 impl HistoryCell for InterruptionNotice {
     fn display_lines(&self, _width: u16) -> Vec<Line<'static>> {
         vec![
-            Line::from("■ Conversation interrupted - use /feedback if something went wrong")
+            Line::from(crate::i18n::tr_ui("■ Conversation interrupted - use /feedback if something went wrong"))
                 .style(crate::style::secondary_text_style()),
         ]
     }
@@ -405,6 +408,7 @@ impl HistoryCell for InterruptionNotice {
 
 pub(crate) fn new_error_event(message: String) -> PlainHistoryCell {
     let message = sanitize_terminal_text(message.into());
+    let message = crate::i18n::tr_ui(&message);
     let lines = prefix_lines(Text::from(message).lines, "■ ".into(), "".into())
         .into_iter()
         .map(Line::red)

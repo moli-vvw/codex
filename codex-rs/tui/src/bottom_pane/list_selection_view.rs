@@ -485,8 +485,8 @@ impl ListSelectionView {
     ) -> Self {
         let mut header = params.header;
         if params.title.is_some() || params.subtitle.is_some() {
-            let title = params.title.map(|title| Line::from(title.bold()));
-            let subtitle = params.subtitle.map(|subtitle| Line::from(subtitle.dim()));
+            let title = params.title.map(|title| Line::from(crate::i18n::tr_ui(&title).bold()));
+            let subtitle = params.subtitle.map(|subtitle| Line::from(crate::i18n::tr_ui(&subtitle).dim()));
             header = Box::new(ColumnRenderable::with([
                 header,
                 Box::new(
@@ -1876,7 +1876,7 @@ impl Renderable for ListSelectionView {
             let query_span: Span<'static> = if self.search_query.is_empty() {
                 self.search_placeholder
                     .as_ref()
-                    .map(|placeholder| placeholder.clone().dim())
+                    .map(|placeholder| crate::i18n::tr_ui(placeholder).dim())
                     .unwrap_or_else(|| "".into())
             } else {
                 self.search_query.clone().into()

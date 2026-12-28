@@ -334,7 +334,7 @@ impl HistoryCell for ExecCell {
                     ),
                     _ => (crate::i18n::tr_static("Running"), crate::i18n::tr_static("Ran"), strip_bash_lc_and_escape(&call.command)),
                 };
-                let verb = if active { running } else { finished };
+                let verb = crate::i18n::tr_ui(if active { running } else { finished });
                 let mut label = format!("{verb} {target}");
                 if let Some(output) = &call.output
                     && output.exit_code != 0
@@ -462,6 +462,7 @@ impl ExecCell {
 
             let line_count = call_lines.len();
             for (index, (title, mut line)) in call_lines.into_iter().enumerate() {
+                let title = crate::i18n::tr_ui(title);
                 if let Some(code) = exit_code
                     && index + 1 == line_count
                 {

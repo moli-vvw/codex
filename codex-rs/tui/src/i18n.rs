@@ -4,6 +4,10 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use codex_utils_home_dir::find_codex_home;
+#[path = "i18n_ui_tables.rs"]
+mod ui_tables;
+use ratatui::text::Line;
+use ratatui::text::Span;
 use fluent_bundle::FluentArgs;
 use fluent_bundle::FluentResource;
 use fluent_bundle::concurrent::FluentBundle;
@@ -101,16 +105,30 @@ impl Localizer {
         if is_english_locale(requested_locale) {
             return Self::english();
         }
+        let fallback_locale = requested_locale.parse().ok();
         let Ok(candidates) = discover_language_packs(root) else {
-            return Self::english();
+            return Self {
+                locale: fallback_locale,
+                bundle: None,
+            };
         };
         let Some(candidate) = resolve_language_pack(requested_locale, &candidates) else {
-            return Self::english();
+            return Self {
+                locale: fallback_locale,
+                bundle: None,
+            };
         };
         let Some(source) = candidate.source.as_deref() else {
-            return Self::english();
+            return Self {
+                locale: fallback_locale,
+                bundle: None,
+            };
         };
-        Self::from_ftl(&candidate.locale, source)
+        let mut loaded = Self::from_ftl(&candidate.locale, source);
+        if loaded.locale.is_none() {
+            loaded.locale = fallback_locale;
+        }
+        loaded
     }
 
     pub(crate) fn text<F>(&self, key: &str, args: Option<&FluentArgs>, english: F) -> String
@@ -118,18 +136,18 @@ impl Localizer {
         F: FnOnce() -> String,
     {
         let Some(bundle) = self.bundle.as_ref() else {
-            return english();
+            return tr_ui(&english());
         };
         let Some(message) = bundle.get_message(key) else {
-            return english();
+            return tr_ui(&english());
         };
         let Some(pattern) = message.value() else {
-            return english();
+            return tr_ui(&english());
         };
         let mut errors = Vec::new();
         let value = bundle.format_pattern(pattern, args, &mut errors);
         if !errors.is_empty() || value.trim().is_empty() {
-            return english();
+            return tr_ui(&english());
         }
         value.into_owned()
     }
@@ -882,10 +900,147 @@ pub(crate) fn tr_static(text: &'static str) -> &'static str {
                 return pair.1;
             }
         }
+        if let Ok(idx) = ui_tables::UI_ZH_PAIRS.binary_search_by_key(text, |probe| probe.0) {
+            return ui_tables::UI_ZH_PAIRS[idx].1;
+        }
     }
     text
 }
 
+/// Whether built-in Chinese display translation is active. Runtime locale is fixed at startup.
+pub(crate) fn is_zh_ui() -> bool {
+    static ZH: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ZH.get_or_init(|| active_locale().starts_with("zh"))
+}
+
+fn lookup_ui_exact(text: &str) -> Option<&'static str> {
+    let idx = ui_tables::UI_ZH_PAIRS
+        .binary_search_by_key(text, |probe| probe.0)
+        .ok()?;
+    Some(ui_tables::UI_ZH_PAIRS[idx].1)
+}
+
+fn ui_numeric_like(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == ',')
+}
+
+fn match_ui_template(
+    parts: &[&str],
+    zht: &str,
+    text: &str,
+    numeric_guard: bool,
+    depth: u8,
+) -> Option<String> {
+    if parts.len() < 2 {
+        return None;
+    }
+    let n = parts.len() - 1;
+    if !text.starts_with(parts[0]) {
+        return None;
+    }
+    let mut cursor = parts[0].len();
+    let mut args: Vec<&str> = Vec::with_capacity(n);
+    for lit in &parts[1..n] {
+        if lit.is_empty() {
+            args.push("");
+        } else {
+            let rel = text.get(cursor..)?.find(*lit)?;
+            let pos = cursor + rel;
+            args.push(text.get(cursor..pos)?);
+            cursor = pos + lit.len();
+        }
+    }
+    let last = parts[n];
+    if !last.is_empty() {
+        let rest = text.get(cursor..)?;
+        if !rest.ends_with(last) {
+            return None;
+        }
+        let end = text.len().checked_sub(last.len())?;
+        if end < cursor {
+            return None;
+        }
+        args.push(text.get(cursor..end)?);
+    } else {
+        args.push(text.get(cursor..)?);
+    }
+    if numeric_guard && (args.is_empty() || !ui_numeric_like(args[0])) {
+        return None;
+    }
+    let mut out = zht.to_string();
+    for (i, arg) in args.iter().enumerate().rev() {
+        let arg_text = if arg.is_empty() {
+            String::new()
+        } else if let Some(ex) = lookup_ui_exact(arg) {
+            ex.to_string()
+        } else if depth < 2 && arg.len() < 160 {
+            tr_ui_rec(arg, depth + 1)
+        } else {
+            (*arg).to_string()
+        };
+        out = out.replace(&format!("{{{i}}}"), &arg_text);
+    }
+    Some(out)
+}
+
+fn tr_ui_rec(text: &str, depth: u8) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    if let Some(zh) = lookup_ui_exact(text) {
+        return zh.to_string();
+    }
+    if depth < 2 {
+        let trimmed = text.trim_matches('\n');
+        if trimmed.len() != text.len() {
+            if let Some(zh) = lookup_ui_exact(trimmed) {
+                let lead = text.chars().take_while(|&c| c == '\n').count();
+                let trail = text.chars().rev().take_while(|&c| c == '\n').count();
+                let mut out = String::new();
+                for _ in 0..lead {
+                    out.push('\n');
+                }
+                out.push_str(zh);
+                for _ in 0..trail {
+                    out.push('\n');
+                }
+                return out;
+            }
+        }
+    }
+    for (prefix, zh_prefix) in ui_tables::UI_PREFIX_RULES {
+        if let Some(rest) = text.strip_prefix(*prefix) {
+            return format!("{zh_prefix}{rest}");
+        }
+    }
+    for (parts, zht, numeric_guard) in ui_tables::UI_TEMPLATES.iter() {
+        if let Some(out) = match_ui_template(parts, zht, text, *numeric_guard, depth) {
+            return out;
+        }
+    }
+    text.to_string()
+}
+
+/// Display-only Chinese UI string translation. Never mutates internal state, commands, or model text.
+pub(crate) fn tr_ui(text: &str) -> String {
+    if !is_zh_ui() {
+        return text.to_string();
+    }
+    tr_ui_rec(text, 0)
+}
+
+/// Display-only translation of plain UI line spans (e.g. section headers).
+pub(crate) fn tr_line(line: Line<'static>) -> Line<'static> {
+    if !is_zh_ui() {
+        return line;
+    }
+    let spans: Vec<Span<'static>> = line
+        .spans
+        .into_iter()
+        .map(|span| Span::styled(tr_ui(span.content.as_ref()), span.style))
+        .collect();
+    Line::from(spans)
+}
 
 /// Display-only translation for the status indicator header text. Internal status
 /// header values are never mutated, so reasoning/approval comparisons stay intact.
@@ -898,6 +1053,7 @@ pub(crate) fn tr_status_header(text: &str) -> String {
         "Thinking…" | "Thinking..." => return "思考中…".to_string(),
         "Working" => return "处理中".to_string(),
         "Reviewing approval request" => return "正在处理权限请求".to_string(),
+        "Compacting context" => return "正在压缩上下文".to_string(),
         _ => {}
     }
     if let Some(rest) = text.strip_prefix("Checking ") {
@@ -909,5 +1065,5 @@ pub(crate) fn tr_status_header(text: &str) -> String {
         }
         return format!("正在检查 {rest}");
     }
-    text.to_string()
+    tr_ui(text)
 }

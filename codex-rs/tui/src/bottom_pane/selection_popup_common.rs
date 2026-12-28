@@ -389,6 +389,35 @@ pub(crate) struct RenderedRows {
     pub(crate) has_below: bool,
 }
 
+fn localize_rows(rows_all: &[GenericDisplayRow]) -> Vec<GenericDisplayRow> {
+    if !crate::i18n::is_zh_ui() {
+        return Vec::new();
+    }
+    rows_all
+        .iter()
+        .map(|row| {
+            let mut r = GenericDisplayRow {
+                name: crate::i18n::tr_ui(&row.name),
+                wrapped_name: row.wrapped_name.clone(),
+                selection_style: row.selection_style,
+                name_prefix_spans: row.name_prefix_spans.clone(),
+                display_shortcut: row.display_shortcut.clone(),
+                match_indices: row.match_indices.clone(),
+                description: row.description.as_ref().map(|d| crate::i18n::tr_ui(d)),
+                category_tag: row.category_tag.as_ref().map(|t| crate::i18n::tr_ui(t)),
+                disabled_reason: row.disabled_reason.as_ref().map(|d| crate::i18n::tr_ui(d)),
+                is_disabled: row.is_disabled,
+                wrap_indent: row.wrap_indent,
+            };
+            if r.name != row.name {
+                r.match_indices = None;
+                r.wrapped_name = Vec::new();
+            }
+            r
+        })
+        .collect()
+}
+
 fn render_rows_inner(
     area: Rect,
     buf: &mut Buffer,
@@ -398,6 +427,10 @@ fn render_rows_inner(
     empty_message: &str,
     column_width: ColumnWidthConfig,
 ) -> RenderedRows {
+    let localized_rows = if crate::i18n::is_zh_ui() { localize_rows(rows_all) } else { Vec::new() };
+    let rows_all = if localized_rows.is_empty() { rows_all } else { localized_rows.as_slice() };
+    let empty_message_localized = crate::i18n::tr_ui(empty_message);
+    let empty_message = empty_message_localized.as_str();
     if rows_all.is_empty() {
         if area.height > 0 {
             Line::from(empty_message.dim().italic()).render(area, buf);
@@ -496,6 +529,13 @@ pub(crate) fn styled_row_lines(
     width: u16,
     description_layout: SelectionDescriptionLayout,
 ) -> Vec<crate::terminal_hyperlinks::HyperlinkLine> {
+    let localized_row;
+    let row = if crate::i18n::is_zh_ui() {
+        localized_row = localize_rows(std::slice::from_ref(row));
+        &localized_row[0]
+    } else {
+        row
+    };
     let mut lines = wrap_row_lines(row, desc_col, width, description_layout);
     for line in &mut lines {
         apply_row_state_style(
@@ -574,6 +614,10 @@ pub(crate) fn render_rows_single_line_with_col_width_mode(
     empty_message: &str,
     column_width: ColumnWidthConfig,
 ) -> RenderedRows {
+    let localized_rows = if crate::i18n::is_zh_ui() { localize_rows(rows_all) } else { Vec::new() };
+    let rows_all = if localized_rows.is_empty() { rows_all } else { localized_rows.as_slice() };
+    let empty_message_localized = crate::i18n::tr_ui(empty_message);
+    let empty_message = empty_message_localized.as_str();
     if rows_all.is_empty() {
         if area.height > 0 {
             Line::from(empty_message.dim().italic()).render(area, buf);
@@ -699,6 +743,8 @@ fn measure_rows_height_inner(
     width: u16,
     column_width: ColumnWidthConfig,
 ) -> u16 {
+    let localized_rows = if crate::i18n::is_zh_ui() { localize_rows(rows_all) } else { Vec::new() };
+    let rows_all = if localized_rows.is_empty() { rows_all } else { localized_rows.as_slice() };
     if rows_all.is_empty() {
         return 1; // placeholder "no matches" line
     }

@@ -69,7 +69,7 @@ impl TurnRow {
             }
             let arrow = if open { "▾" } else { "▸" };
             for call in cell.tool_call_labels() {
-                let label = call.replace(char::is_control, " ");
+                let label = crate::i18n::tr_ui(&call.replace(char::is_control, " "));
                 if command.is_none() {
                     let line = Line::from(format!("      {label}")).dim();
                     lines.push(clipped_line(line, width));
@@ -90,7 +90,7 @@ impl TurnRow {
         let mut layout = TextLayout::new(lines, width);
         let Some(group) = group else { return layout };
         layout.first_command = first;
-        let label = group.label();
+        let label = crate::i18n::tr_ui(&group.label());
         let arrow = if expanded {
             "▾"
         } else if group

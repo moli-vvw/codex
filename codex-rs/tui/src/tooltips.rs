@@ -144,7 +144,9 @@ pub(crate) fn tooltip_templates() -> impl Iterator<Item = &'static str> {
 
 /// Substitute `{key:context.action}` with the current primary shortcut in a Markdown code span.
 /// Skip the tip if a placeholder is invalid or its action has no binding.
-pub(crate) fn render_tooltip(mut template: &str, keymap: Option<&RuntimeKeymap>) -> Option<String> {
+pub(crate) fn render_tooltip(template: &str, keymap: Option<&RuntimeKeymap>) -> Option<String> {
+    let localized_template = crate::i18n::tr_ui(template);
+    let mut template: &str = localized_template.as_str();
     let mut rendered = String::new();
     while let Some((prefix, rest)) = template.split_once("{key:") {
         let (action, suffix) = rest.split_once('}')?;
@@ -232,7 +234,7 @@ fn localize_tooltip(tip: &str) -> String {
         "Use /copy or press Ctrl+O to copy the latest agent response as Markdown." => {
             "tooltip-copy-response"
         }
-        _ => return tip.to_string(),
+        _ => return crate::i18n::tr_ui(tip),
     };
     crate::i18n::global().text(key, None, || tip.to_string())
 }

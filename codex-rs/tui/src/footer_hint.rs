@@ -27,7 +27,7 @@ pub(crate) fn scroll_keys(
 /// A complete hint uses the same styled content for measurement and rendering.
 pub(crate) fn shortcut(keys: &str, label: &str) -> Line<'static> {
     let mut spans = crate::key_hint::key_label_spans(keys);
-    spans.push(format!(" {label}").set_style(secondary_text_style()));
+    spans.push(format!(" {}", crate::i18n::tr_ui(label)).set_style(secondary_text_style()));
     Line::from(spans)
 }
 
@@ -107,7 +107,7 @@ impl HintFocus {
                 } => {
                     let line = match key {
                         Some(key) if active => shortcut(&key, label),
-                        _ => label.bold().into(),
+                        _ => crate::i18n::tr_ui(label).bold().into(),
                     };
                     (line, Some(action), before_focus)
                 }

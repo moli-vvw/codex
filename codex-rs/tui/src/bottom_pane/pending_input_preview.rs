@@ -74,6 +74,7 @@ impl PendingInputPreview {
     }
 
     fn push_section_header(lines: &mut Vec<HyperlinkLine>, width: u16, header: Line<'static>) {
+        let header = crate::i18n::tr_line(header);
         let mut spans = vec!["• ".dim()];
         spans.extend(header.spans);
         lines.extend(crate::terminal_hyperlinks::plain_hyperlink_lines(
