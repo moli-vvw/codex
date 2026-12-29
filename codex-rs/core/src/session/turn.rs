@@ -816,7 +816,7 @@ pub(crate) async fn run_turn(
                 let model_needs_follow_up = model_needs_follow_up && !worker_self_stop;
                 let needs_follow_up = model_needs_follow_up || has_pending_input || resume_prompt;
                 let token_limit_reached = token_status.token_limit_reached;
-                let model_replies = sess.state.lock().await.model_reply_window_count;
+                let model_replies = sess.state.lock().await.model_reply_turn_blocks();
                 let reply_threshold = turn_context.config.model_reply_compact_threshold;
                 let reply_compact_due = reply_threshold > 0 && model_replies >= reply_threshold;
 
@@ -1017,7 +1017,7 @@ pub(crate) async fn run_turn(
                     // Token-budget resets do not summarize, so preserve their existing rollover
                     // policy. Keep summarizing compaction in this task to serialize history updates.
                     let config = &turn_context.config;
-                    let post_turn_replies = sess.state.lock().await.model_reply_window_count;
+                    let post_turn_replies = sess.state.lock().await.model_reply_turn_blocks();
                     let reply_post_due = config.model_reply_compact_threshold > 0
                         && post_turn_replies >= config.model_reply_compact_threshold;
                     if auto_summarization_enabled

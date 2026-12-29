@@ -263,6 +263,36 @@ impl SessionState {
         self.history.set_token_info(info);
     }
 
+    /// Count model turn blocks in the current context (consecutive model-authored runs),
+    /// matching upstream session model-turn counting semantics.
+    pub(crate) fn model_reply_turn_blocks(&self) -> u32 {
+        fn is_model_item(item: &ResponseItem) -> bool {
+            match item {
+                ResponseItem::Message { role, .. } => role == "assistant",
+                ResponseItem::Reasoning { .. }
+                | ResponseItem::FunctionCall { .. }
+                | ResponseItem::CustomToolCall { .. }
+                | ResponseItem::LocalShellCall { .. }
+                | ResponseItem::WebSearchCall { .. }
+                | ResponseItem::ImageGenerationCall { .. } => true,
+                _ => false,
+            }
+        }
+        let mut count = 0u32;
+        let mut in_block = false;
+        for item in self.history.raw_items() {
+            if is_model_item(item) {
+                if !in_block {
+                    count = count.saturating_add(1);
+                    in_block = true;
+                }
+            } else {
+                in_block = false;
+            }
+        }
+        count
+    }
+
     pub(crate) fn record_token_usage(
         &mut self,
         thread_id: ThreadId,

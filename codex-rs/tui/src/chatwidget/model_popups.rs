@@ -119,8 +119,15 @@ fn localize_model_description(description: &str) -> String {
         _ => None,
     };
     localized.map_or_else(
-        || description.to_string(),
-        |(key, english)| model_popup_text(key, english),
+        || crate::i18n::tr_ui(description),
+        |(key, english)| {
+            let s = model_popup_text(key, english);
+            if s == english {
+                crate::i18n::tr_ui(&s)
+            } else {
+                s
+            }
+        },
     )
 }
 

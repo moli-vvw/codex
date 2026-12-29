@@ -65,7 +65,7 @@ pub(super) async fn maybe_start(
     let reply_precompute = {
         let state = sess.state.lock().await;
         turn_context.config.model_reply_compact_precompute_threshold > 0
-            && state.model_reply_window_count >= turn_context.config.model_reply_compact_precompute_threshold
+            && state.model_reply_turn_blocks() >= turn_context.config.model_reply_compact_precompute_threshold
     };
     // Let the foreground establish the backend's model pin before starting a parallel request.
     if matches!(phase, CompactionPhase::PreTurn) && turn_state.is_none() {

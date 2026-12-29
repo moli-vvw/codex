@@ -230,7 +230,10 @@ impl Default for Localizer {
 
 pub(crate) fn global() -> &'static Localizer {
     static LOCALIZER: OnceLock<Localizer> = OnceLock::new();
-    LOCALIZER.get_or_init(Localizer::from_runtime)
+    LOCALIZER.get_or_init(|| {
+        ratatui_core::ui_hook::set_ui_text_hook(ratatui_ui_text_hook);
+        Localizer::from_runtime()
+    })
 }
 
 pub(super) fn self_check_json(localizer: &Localizer) -> String {
@@ -1031,17 +1034,105 @@ pub(crate) fn tr_ui(text: &str) -> String {
     tr_ui_rec(text, 0)
 }
 
+fn is_global_safe_exact(key: &str) -> bool {
+    (key.contains(' ') && key.chars().count() >= 6)
+        || matches!(key, "Subagents" | "Files" | "Running")
+}
+
+fn is_global_safe_template(parts: &[&str]) -> bool {
+    if parts.len() < 2 {
+        return false;
+    }
+    let longest = parts.iter().map(|p| p.len()).max().unwrap_or(0);
+    longest >= 14 || (!parts[0].is_empty() && parts[0].len() >= 5 && parts[0].contains(' '))
+}
+
+lazy_static::lazy_static! {
+    static ref GLOBAL_UI_TEMPLATES: Vec<(&'static [&'static str], &'static str, bool)> =
+        ui_tables::UI_TEMPLATES
+            .iter()
+            .filter(|(p, _, _)| is_global_safe_template(p))
+            .copied()
+            .collect();
+}
+
+/// Stricter UI-only translation for global render boundary hooks so arbitrary
+/// model or code lines are not altered by short/generic strings.
+fn tr_ui_global_rec(text: &str, depth: u8) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    if is_global_safe_exact(text) {
+        if let Some(zh) = lookup_ui_exact(text) {
+            return zh.to_string();
+        }
+    }
+    if depth < 2 {
+        let trimmed = text.trim_matches('\n');
+        if trimmed.len() != text.len() && is_global_safe_exact(trimmed) {
+            if let Some(zh) = lookup_ui_exact(trimmed) {
+                let lead = text.chars().take_while(|&c| c == '\n').count();
+                let trail = text.chars().rev().take_while(|&c| c == '\n').count();
+                let mut out = String::new();
+                for _ in 0..lead {
+                    out.push('\n');
+                }
+                out.push_str(zh);
+                for _ in 0..trail {
+                    out.push('\n');
+                }
+                return out;
+            }
+        }
+    }
+    for (parts, zht, numeric_guard) in GLOBAL_UI_TEMPLATES.iter() {
+        if let Some(out) = match_ui_template(parts, zht, text, *numeric_guard, depth) {
+            return out;
+        }
+    }
+    text.to_string()
+}
+
+pub(crate) fn ratatui_ui_text_hook(text: &str) -> String {
+    if !is_zh_ui() {
+        return text.to_string();
+    }
+    tr_ui_global_rec(text, 0)
+}
+
 /// Display-only translation of plain UI line spans (e.g. section headers).
 pub(crate) fn tr_line(line: Line<'static>) -> Line<'static> {
     if !is_zh_ui() {
         return line;
+    }
+    if !line.spans.is_empty() {
+        let mut full = String::new();
+        for sp in &line.spans {
+            full.push_str(sp.content.as_ref());
+        }
+        let whole = tr_ui(&full);
+        if whole != full {
+            let base_style = line
+                .spans
+                .iter()
+                .find(|s| !s.content.trim().is_empty())
+                .map(|s| s.style)
+                .unwrap_or(line.spans[0].style);
+            let mut out = Line::from(Span::styled(whole, base_style));
+            out.style = line.style;
+            out.alignment = line.alignment;
+            return out;
+        }
     }
     let spans: Vec<Span<'static>> = line
         .spans
         .into_iter()
         .map(|span| Span::styled(tr_ui(span.content.as_ref()), span.style))
         .collect();
-    Line::from(spans)
+    let mut out = Line::from(spans);
+    out.style = line.style;
+    out.alignment = line.alignment;
+    out
 }
 
 /// Display-only translation for the status indicator header text. Internal status

@@ -112,6 +112,7 @@ ratatui = { workspace = true, features = [
     "unstable-rendered-line-info",
     "unstable-widget-ref",
 ] }
+ratatui-core = "0.1.2"
 ratatui-macros = { workspace = true }
 regex-lite = { workspace = true }
 rmcp = { workspace = true, features = ["server", "transport-streamable-http-server"] }
