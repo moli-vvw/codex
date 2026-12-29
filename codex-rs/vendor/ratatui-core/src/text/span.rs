@@ -423,8 +423,8 @@ impl Widget for Span<'_> {
 
 impl Widget for &Span<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let localized_span = crate::ui_hook::localize_span_cow(self);
-        let span_ref: &Span<'_> = localized_span.as_ref();
+        let localized_span = crate::ui_hook::localize_span(self);
+        let span_ref: &Span<'_> = &localized_span;
         let area = area.intersection(buf.area);
         if area.is_empty() {
             return;

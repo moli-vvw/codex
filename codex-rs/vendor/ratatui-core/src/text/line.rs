@@ -717,8 +717,8 @@ impl Line<'_> {
         buf: &mut Buffer,
         parent_alignment: Option<Alignment>,
     ) {
-        let localized_line = crate::ui_hook::localize_line_cow(self);
-        let this: &Line<'_> = localized_line.as_ref();
+        let localized_line = crate::ui_hook::localize_line(self);
+        let this: &Line<'_> = &localized_line;
         let area = area.intersection(buf.area);
         if area.is_empty() {
             return;

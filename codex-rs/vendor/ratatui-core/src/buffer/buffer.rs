@@ -380,8 +380,8 @@ impl Buffer {
 
     /// Print a line, starting at the position (x, y)
     pub fn set_line(&mut self, x: u16, y: u16, line: &Line<'_>, max_width: u16) -> (u16, u16) {
-        let localized_line = crate::ui_hook::localize_line_cow(line);
-        let line: &Line<'_> = localized_line.as_ref();
+        let localized_line = crate::ui_hook::localize_line(line);
+        let line: &Line<'_> = &localized_line;
         let mut remaining_width = max_width;
         let mut x = x;
         for span in line {
@@ -404,8 +404,8 @@ impl Buffer {
 
     /// Print a span, starting at the position (x, y)
     pub fn set_span(&mut self, x: u16, y: u16, span: &Span<'_>, max_width: u16) -> (u16, u16) {
-        let localized_span = crate::ui_hook::localize_span_cow(span);
-        let span: &Span<'_> = localized_span.as_ref();
+        let localized_span = crate::ui_hook::localize_span(span);
+        let span: &Span<'_> = &localized_span;
         self.set_stringn(x, y, &span.content, max_width as usize, span.style)
     }
 
