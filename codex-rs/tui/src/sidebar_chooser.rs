@@ -317,27 +317,37 @@ pub(crate) fn tab_strip(
         let width = usize::from(area.width.saturating_sub(1));
         let mut title = match id {
             SidebarTab::Document(id) => Line::from(document_title(id, width)),
-            SidebarTab::Subagents => Line::from(middle_label(
-                tabs.agent_title.unwrap_or("Agent transcript"),
-                width.saturating_sub(1),
-            )),
+            SidebarTab::Subagents => {
+                let fallback;
+                let label: &str = match tabs.agent_title {
+                    Some(t) => t,
+                    None => {
+                        fallback = crate::i18n::tr_ui("Agent transcript");
+                        &fallback
+                    }
+                };
+                Line::from(middle_label(label, width.saturating_sub(1)))
+            }
             SidebarTab::Chat(id) => {
                 let name = match tabs.choice_index(id) {
                     Some(index) => {
                         let ordinal = index - 1;
                         match side_chat_label(&tabs.choices[ordinal]) {
                             Some(name) => name.to_owned(),
-                            None if tabs.choices.len() > 1 => format!("Side {}", ordinal + 1),
-                            None => "Side chat".to_owned(),
+                            None if tabs.choices.len() > 1 => crate::i18n::tr_ui(&format!("Side {}", ordinal + 1)),
+                            None => crate::i18n::tr_ui("Side chat"),
                         }
                     }
-                    None => "Side chat".to_owned(),
+                    None => crate::i18n::tr_ui("Side chat"),
                 };
                 tabs.label_style.render(Line::from(name), width)
             }
         };
         title.spans.insert(0, " ".into());
-        title.style(style).render(area, buf);
+        {
+            let _ui_guard = crate::i18n::suppress_global_hook();
+            title.style(style).render(area, buf);
+        }
     })
 }
 
@@ -629,12 +639,15 @@ fn file_path_layout(body: Rect, path: &str) -> (Vec<std::borrow::Cow<'_, str>>, 
 pub(crate) fn paint_file_path(body: Rect, path: &str, top: usize, buf: &mut Buffer) {
     let mut lines = Vec::new();
     if body.height > 2 {
-        lines.extend([Line::from("File path").bold(), Line::default()]);
+        lines.extend([Line::from(crate::i18n::tr_ui("File path")).bold(), Line::default()]);
     }
     let (path, visible) = file_path_layout(body, path);
     let top = top.min(path.len().saturating_sub(visible));
     lines.extend(path.into_iter().skip(top).take(visible).map(Line::from));
-    ratatui::widgets::Paragraph::new(lines).render(body, buf);
+    {
+        let _ui_guard = crate::i18n::suppress_global_hook();
+        ratatui::widgets::Paragraph::new(lines).render(body, buf);
+    }
 }
 
 pub(crate) struct SidebarStyle<'a> {
@@ -703,6 +716,27 @@ pub(crate) fn paint(
             line.render(content, buf);
         }
     };
+    let paint_raw = |offset: usize, line: Line<'_>| {
+        if let Some(y) = offset.checked_sub(top)
+            && (CHOOSER_BODY_START..CHOOSER_BODY_START + rows.height).contains(&y)
+        {
+            let mut content = row(area.y + y as u16);
+            if content.width > 0 {
+                content.width -= 1;
+                buf.set_style(
+                    Rect::new(
+                        content.right(),
+                        content.y,
+                        /*width*/ 1,
+                        /*height*/ 1,
+                    ),
+                    line.style,
+                );
+            }
+            let _ui_guard = crate::i18n::suppress_global_hook();
+            line.render(content, buf);
+        }
+    };
     paint(2, Line::from("Open in sidebar").bold());
     if waiting {
         for (offset, text) in (FIRST_CHOICE_ROW..).zip(textwrap::wrap(
@@ -732,7 +766,7 @@ pub(crate) fn paint(
                 ]),
             );
         }
-        Discovery::Failed(error) => paint(3, Line::from(error.as_str().red())),
+        Discovery::Failed(error) => paint_raw(3, Line::from(error.as_str().red())),
         Discovery::Idle if tabs.files_loading => paint(3, Line::from("Loading older files…").dim()),
         Discovery::Idle => {}
     }
@@ -750,12 +784,12 @@ pub(crate) fn paint(
     {
         let y = FIRST_CHOICE_ROW;
         let (marker, fill, subtitle) = row_style(0);
-        let title = format!("{marker} + New side chat");
+        let title = format!("{marker} {}", crate::i18n::tr_ui("+ New side chat"));
         let detail = match sidebar_style.new_chat {
             NewChatState::Available => "Start from this conversation",
             NewChatState::WaitingForMainMessage => "Available after first message",
         };
-        let detail = Span::styled(detail, subtitle);
+        let detail = Span::styled(crate::i18n::tr_ui(detail), subtitle);
         if rows.wide {
             let pad = width - detail.width();
             paint(
@@ -771,14 +805,14 @@ pub(crate) fn paint(
         let total = tabs.choices.len();
         paint(
             y,
-            Line::from(format!("Side chats  {total}")).style(secondary),
+            Line::from(format!("{}  {total}", crate::i18n::tr_ui("Side chats"))).style(secondary),
         );
     }
     if let Some(y) = rows.agents_header {
         let total = tabs.agents.len();
         paint(
             y,
-            Line::from(format!("Subagents  {total}")).style(secondary),
+            Line::from(format!("{}  {total}", crate::i18n::tr_ui("Subagents"))).style(secondary),
         );
     }
     if let Some(y) = rows.files_header
@@ -794,7 +828,7 @@ pub(crate) fn paint(
         } else {
             "Files"
         };
-        paint(y, Line::from(format!("{group}  {total}")).style(secondary));
+        paint(y, Line::from(format!("{}  {total}", crate::i18n::tr_ui(group))).style(secondary));
     }
     for (index, lines) in rows
         .visible_choices(tabs.scroll, choice)
@@ -809,18 +843,18 @@ pub(crate) fn paint(
                 (' ', disabled, disabled)
             };
             let name = format!("{marker} {} {}", agent.symbol, agent.name);
-            let status = agent.status;
+            let status = crate::i18n::tr_ui(agent.status);
             if rows.wide {
-                let title_width = width.saturating_sub(crate::width::display_width(status) + 2);
+                let title_width = width.saturating_sub(crate::width::display_width(&status) + 2);
                 let mut line = truncate_line_with_ellipsis_if_overflow(name.into(), title_width);
                 let gap = title_width.saturating_sub(line.width()) + 2;
                 line.spans
                     .push(format!("{:gap$}{status}", "").set_style(subtitle));
-                paint(lines.start, line.style(fill));
+                paint_raw(lines.start, line.style(fill));
             } else {
                 let title = truncate_line_with_ellipsis_if_overflow(name.into(), width);
-                paint(lines.start, title.style(fill));
-                paint(
+                paint_raw(lines.start, title.style(fill));
+                paint_raw(
                     lines.start + 1,
                     Line::from(format!("    {status}")).style(subtitle),
                 );
@@ -829,9 +863,9 @@ pub(crate) fn paint(
         }
         if tabs.retry_row(index) {
             let label = if tabs.discovery.request().is_some() {
-                "Retrying…"
+                crate::i18n::tr_ui("Retrying…")
             } else {
-                "Retry loading side chats"
+                crate::i18n::tr_ui("Retry loading side chats")
             };
             paint(
                 lines.start,
@@ -856,7 +890,7 @@ pub(crate) fn paint(
                 let name = filename_label(name, width.saturating_sub(5));
                 let directory_width = width.saturating_sub(crate::width::display_width(&name) + 2);
                 let directory = middle_label(directory, directory_width);
-                paint(
+                paint_raw(
                     y,
                     Line::from(vec![
                         format!("{marker} · {name}").into(),
@@ -866,10 +900,10 @@ pub(crate) fn paint(
                 );
             } else {
                 let name = filename_label(name, width);
-                paint(y, Line::from(format!("{marker} · {name}")).style(fill));
+                paint_raw(y, Line::from(format!("{marker} · {name}")).style(fill));
                 if y + 1 < lines.end {
                     let directory = middle_label(directory, width);
-                    paint(
+                    paint_raw(
                         y + 1,
                         Line::from(format!("    {directory}")).style(subtitle),
                     );
@@ -884,9 +918,9 @@ pub(crate) fn paint(
         let title = if let Some(label) = label {
             label.to_owned()
         } else if tabs.choices.len() == 1 {
-            "Side chat".to_string()
+            crate::i18n::tr_ui("Side chat")
         } else {
-            format!("Side chat {}", ordinal + 1)
+            crate::i18n::tr_ui(&format!("Side chat {}", ordinal + 1))
         };
         let title = if sidebar_style.use_theme_colors && !selected {
             let identity = crate::thread_color::thread_color(chat.id);
@@ -911,9 +945,12 @@ pub(crate) fn paint(
         let label_style = label.map_or(ThreadLabelStyle::Plain, |_| tabs.label_style);
         if let Some(opening) = opening {
             let status = match &opening.state {
-                OpenState::Waiting => "Waiting to open…".dim(),
-                OpenState::Loading(_) => "Opening…".dim(),
-                OpenState::Failed(error) => format!("Retry · {error}").red(),
+                OpenState::Waiting => Span::styled(crate::i18n::tr_ui("Waiting to open…"), Style::default().dim()),
+                OpenState::Loading(_) => Span::styled(crate::i18n::tr_ui("Opening…"), Style::default().dim()),
+                OpenState::Failed(error) => Span::styled(
+                    format!("{} · {error}", crate::i18n::tr_ui("Retry")),
+                    Style::default().red(),
+                ),
             };
             let width = width.saturating_sub(6);
             let title = label_style.render(
@@ -930,7 +967,7 @@ pub(crate) fn paint(
             );
         }
         let line = Line::from(spans).style(fill);
-        paint(
+        paint_raw(
             lines.start,
             truncate_line_with_ellipsis_if_overflow(line, width),
         );
@@ -943,7 +980,7 @@ pub(crate) fn paint(
                 preview.push('…');
             }
             let line = Line::from(format!("    {preview}")).style(subtitle);
-            paint(
+            paint_raw(
                 lines.start + 1,
                 truncate_line_with_ellipsis_if_overflow(line, width),
             );

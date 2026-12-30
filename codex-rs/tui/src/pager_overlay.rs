@@ -234,6 +234,7 @@ impl PagerView {
     }
 
     fn render_content(&self, area: Rect, buf: &mut Buffer) {
+        let _ui_guard = crate::i18n::suppress_global_hook();
         let mut y = -(self.scroll_offset as isize);
         let mut drawn_bottom = area.y;
         for renderable in &self.renderables {

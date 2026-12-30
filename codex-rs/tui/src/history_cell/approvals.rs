@@ -43,6 +43,20 @@ pub(crate) enum ApprovalDecisionSubject {
     NetworkAccess { target: String },
 }
 
+fn ui_span(s: &str) -> Span<'static> {
+    let zh = match s {
+        " for codex to apply " => " Codex ".to_string(),
+        " the request to run " => "运行请求：".to_string(),
+        " for " => "：".to_string(),
+        _ => crate::i18n::tr_ui(s),
+    };
+    Span::from(zh)
+}
+
+fn ui_bold(s: &str) -> Span<'static> {
+    crate::i18n::tr_ui(s).bold()
+}
+
 pub fn new_approval_decision_cell(
     subject: ApprovalDecisionSubject,
     decision: ReviewDecision,
@@ -56,18 +70,18 @@ pub fn new_approval_decision_cell(
             ApprovalDecisionSubject::Command(command) => {
                 let summary = if let Some(snippet) = non_empty_exec_snippet(&command) {
                     vec![
-                        actor.subject().into(),
-                        "approved".bold(),
-                        " codex to run ".into(),
+                        ui_span(actor.subject()),
+                        ui_bold("approved"),
+                        ui_span(" codex to run "),
                         Span::from(snippet).dim(),
-                        " this time".bold(),
+                        ui_bold(" this time"),
                     ]
                 } else {
                     vec![
-                        actor.subject().into(),
-                        "approved".bold(),
-                        " this request".into(),
-                        " this time".bold(),
+                        ui_span(actor.subject()),
+                        ui_bold("approved"),
+                        ui_span(" this request"),
+                        ui_bold(" this time"),
                     ]
                 };
                 ("✔ ".green(), summary)
@@ -75,11 +89,11 @@ pub fn new_approval_decision_cell(
             ApprovalDecisionSubject::NetworkAccess { target } => (
                 "✔ ".green(),
                 vec![
-                    actor.subject().into(),
-                    "approved".bold(),
-                    " codex network access to ".into(),
+                    ui_span(actor.subject()),
+                    ui_bold("approved"),
+                    ui_span(" codex network access to "),
                     Span::from(target).dim(),
-                    " this time".bold(),
+                    ui_bold(" this time"),
                 ],
             ),
         },
@@ -90,9 +104,9 @@ pub fn new_approval_decision_cell(
             (
                 "✔ ".green(),
                 vec![
-                    actor.subject().into(),
-                    "approved".bold(),
-                    " codex to always run commands that start with ".into(),
+                    ui_span(actor.subject()),
+                    ui_bold("approved"),
+                    ui_span(" codex to always run commands that start with "),
                     snippet,
                 ],
             )
@@ -101,18 +115,18 @@ pub fn new_approval_decision_cell(
             ApprovalDecisionSubject::Command(command) => {
                 let summary = if let Some(snippet) = non_empty_exec_snippet(&command) {
                     vec![
-                        actor.subject().into(),
-                        "approved".bold(),
-                        " codex to run ".into(),
+                        ui_span(actor.subject()),
+                        ui_bold("approved"),
+                        ui_span(" codex to run "),
                         Span::from(snippet).dim(),
-                        " every time this session".bold(),
+                        ui_bold(" every time this session"),
                     ]
                 } else {
                     vec![
-                        actor.subject().into(),
-                        "approved".bold(),
-                        " this request".into(),
-                        " every time this session".bold(),
+                        ui_span(actor.subject()),
+                        ui_bold("approved"),
+                        ui_span(" this request"),
+                        ui_bold(" every time this session"),
                     ]
                 };
                 ("✔ ".green(), summary)
@@ -120,11 +134,11 @@ pub fn new_approval_decision_cell(
             ApprovalDecisionSubject::NetworkAccess { target } => (
                 "✔ ".green(),
                 vec![
-                    actor.subject().into(),
-                    "approved".bold(),
-                    " codex network access to ".into(),
+                    ui_span(actor.subject()),
+                    ui_bold("approved"),
+                    ui_span(" codex network access to "),
                     Span::from(target).dim(),
-                    " every time this session".bold(),
+                    ui_bold(" every time this session"),
                 ],
             ),
         },
@@ -139,20 +153,20 @@ pub fn new_approval_decision_cell(
                 NetworkPolicyRuleAction::Allow => (
                     "✔ ".green(),
                     vec![
-                        actor.subject().into(),
-                        "persisted".bold(),
-                        " Codex network access to ".into(),
+                        ui_span(actor.subject()),
+                        ui_bold("persisted"),
+                        ui_span(" Codex network access to "),
                         Span::from(target).dim(),
                     ],
                 ),
                 NetworkPolicyRuleAction::Deny => (
                     "✗ ".red(),
                     vec![
-                        actor.subject().into(),
-                        "denied".bold(),
-                        " codex network access to ".into(),
+                        ui_span(actor.subject()),
+                        ui_bold("denied"),
+                        ui_span(" codex network access to "),
                         Span::from(target).dim(),
-                        " and saved that rule".into(),
+                        ui_span(" and saved that rule"),
                     ],
                 ),
             }
@@ -163,27 +177,27 @@ pub fn new_approval_decision_cell(
                     let snippet = Span::from(snippet).dim();
                     match actor {
                         ApprovalDecisionActor::User => vec![
-                            actor.subject().into(),
-                            "did not approve".bold(),
-                            " codex to run ".into(),
+                            ui_span(actor.subject()),
+                            ui_bold("did not approve"),
+                            ui_span(" codex to run "),
                             snippet,
                         ],
                         ApprovalDecisionActor::Guardian => vec![
-                            "Request ".into(),
-                            "denied".bold(),
-                            " for codex to run ".into(),
+                            ui_span("Request "),
+                            ui_bold("denied"),
+                            ui_span(" for codex to run "),
                             snippet,
                         ],
                     }
                 } else {
                     match actor {
                         ApprovalDecisionActor::User => vec![
-                            actor.subject().into(),
-                            "did not approve".bold(),
-                            " this request".into(),
+                            ui_span(actor.subject()),
+                            ui_bold("did not approve"),
+                            ui_span(" this request"),
                         ],
                         ApprovalDecisionActor::Guardian => {
-                            vec!["Request ".into(), "denied".bold()]
+                            vec![ui_span("Request "), ui_bold("denied")]
                         }
                     }
                 };
@@ -192,9 +206,9 @@ pub fn new_approval_decision_cell(
             ApprovalDecisionSubject::NetworkAccess { target } => (
                 "✗ ".red(),
                 vec![
-                    actor.subject().into(),
-                    "did not approve".bold(),
-                    " codex network access to ".into(),
+                    ui_span(actor.subject()),
+                    ui_bold("did not approve"),
+                    ui_span(" codex network access to "),
                     Span::from(target).dim(),
                 ],
             ),
@@ -203,16 +217,16 @@ pub fn new_approval_decision_cell(
             ApprovalDecisionSubject::Command(command) => {
                 let summary = if let Some(snippet) = non_empty_exec_snippet(&command) {
                     vec![
-                        "Review ".into(),
-                        "timed out".bold(),
-                        " before codex could run ".into(),
+                        ui_span("Review "),
+                        ui_bold("timed out"),
+                        ui_span(" before codex could run "),
                         Span::from(snippet).dim(),
                     ]
                 } else {
                     vec![
-                        "Review ".into(),
-                        "timed out".bold(),
-                        " before this request could be approved".into(),
+                        ui_span("Review "),
+                        ui_bold("timed out"),
+                        ui_span(" before this request could be approved"),
                     ]
                 };
                 ("✗ ".red(), summary)
@@ -220,9 +234,9 @@ pub fn new_approval_decision_cell(
             ApprovalDecisionSubject::NetworkAccess { target } => (
                 "✗ ".red(),
                 vec![
-                    "Review ".into(),
-                    "timed out".bold(),
-                    " before codex could access ".into(),
+                    ui_span("Review "),
+                    ui_bold("timed out"),
+                    ui_span(" before codex could access "),
                     Span::from(target).dim(),
                 ],
             ),
@@ -231,16 +245,16 @@ pub fn new_approval_decision_cell(
             ApprovalDecisionSubject::Command(command) => {
                 let summary = if let Some(snippet) = non_empty_exec_snippet(&command) {
                     vec![
-                        actor.subject().into(),
-                        "canceled".bold(),
-                        " the request to run ".into(),
+                        ui_span(actor.subject()),
+                        ui_bold("canceled"),
+                        ui_span(" the request to run "),
                         Span::from(snippet).dim(),
                     ]
                 } else {
                     vec![
-                        actor.subject().into(),
-                        "canceled".bold(),
-                        " this request".into(),
+                        ui_span(actor.subject()),
+                        ui_bold("canceled"),
+                        ui_span(" this request"),
                     ]
                 };
                 ("✗ ".red(), summary)
@@ -248,9 +262,9 @@ pub fn new_approval_decision_cell(
             ApprovalDecisionSubject::NetworkAccess { target } => (
                 "✗ ".red(),
                 vec![
-                    actor.subject().into(),
-                    "canceled".bold(),
-                    " the request for codex network access to ".into(),
+                    ui_span(actor.subject()),
+                    ui_bold("canceled"),
+                    ui_span(" the request for codex network access to "),
                     Span::from(target).dim(),
                 ],
             ),
@@ -281,17 +295,17 @@ impl ApprovalDecisionActor {
 
 pub fn new_guardian_denied_patch_request(files: Vec<String>) -> Box<dyn HistoryCell> {
     let mut summary = vec![
-        "Request ".into(),
-        "denied".bold(),
-        " for codex to apply ".into(),
+        ui_span("Request "),
+        ui_bold("denied"),
+        ui_span(" for codex to apply "),
     ];
     if files.len() == 1 {
-        summary.push("a patch touching ".into());
+        summary.push(ui_span("a patch touching "));
         summary.push(Span::from(files[0].clone()).dim());
     } else {
-        summary.push("a patch touching ".into());
+        summary.push(ui_span("a patch touching "));
         summary.push(Span::from(files.len().to_string()).dim());
-        summary.push(" files".into());
+        summary.push(ui_span(" files"));
     }
 
     Box::new(PrefixedWrappedHistoryCell::new(
@@ -303,9 +317,9 @@ pub fn new_guardian_denied_patch_request(files: Vec<String>) -> Box<dyn HistoryC
 
 pub fn new_guardian_denied_action_request(summary: String) -> Box<dyn HistoryCell> {
     let line = Line::from(vec![
-        "Request ".into(),
-        "denied".bold(),
-        " for ".into(),
+        ui_span("Request "),
+        ui_bold("denied"),
+        ui_span(" for "),
         Span::from(summary).dim(),
     ]);
     Box::new(PrefixedWrappedHistoryCell::new(line, "✗ ".red(), "  "))
@@ -313,17 +327,17 @@ pub fn new_guardian_denied_action_request(summary: String) -> Box<dyn HistoryCel
 
 pub fn new_guardian_timed_out_patch_request(files: Vec<String>) -> Box<dyn HistoryCell> {
     let mut summary = vec![
-        "Review ".into(),
-        "timed out".bold(),
-        " before codex could apply ".into(),
+        ui_span("Review "),
+        ui_bold("timed out"),
+        ui_span(" before codex could apply "),
     ];
     if files.len() == 1 {
-        summary.push("a patch touching ".into());
+        summary.push(ui_span("a patch touching "));
         summary.push(Span::from(files[0].clone()).dim());
     } else {
-        summary.push("a patch touching ".into());
+        summary.push(ui_span("a patch touching "));
         summary.push(Span::from(files.len().to_string()).dim());
-        summary.push(" files".into());
+        summary.push(ui_span(" files"));
     }
 
     Box::new(PrefixedWrappedHistoryCell::new(
@@ -335,9 +349,9 @@ pub fn new_guardian_timed_out_patch_request(files: Vec<String>) -> Box<dyn Histo
 
 pub fn new_guardian_timed_out_action_request(summary: String) -> Box<dyn HistoryCell> {
     let line = Line::from(vec![
-        "Review ".into(),
-        "timed out".bold(),
-        " before ".into(),
+        ui_span("Review "),
+        ui_bold("timed out"),
+        ui_span(" before "),
         Span::from(summary).dim(),
     ]);
     Box::new(PrefixedWrappedHistoryCell::new(line, "✗ ".red(), "  "))

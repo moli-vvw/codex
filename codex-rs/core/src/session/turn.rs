@@ -3287,7 +3287,11 @@ async fn try_run_sampling_request(
     let mut resampling = crate::guardian::ResponseResampling::new(&sess, &prompt);
     let interrupt_at_boundary = SamplingInterrupt::enabled(&turn_context);
     let wait_for_output = audio_recovery.wait_for_output();
+    let ttft_state = std::sync::Arc::new(std::sync::Mutex::new((std::time::Instant::now(), false)));
     let mut stream_request = async |prompt: Arc<Prompt>| {
+        if let Ok(mut guard) = ttft_state.lock() {
+            *guard = (std::time::Instant::now(), false);
+        }
         let send = client_session
             .open_model_response(
                 &prompt,
@@ -3534,6 +3538,50 @@ async fn try_run_sampling_request(
         let Some(event) = resampling.filter(event, &step_context.tool_router) else {
             continue;
         };
+        // Record exact first-token latency for Turn Guard statusline (sidecar JSON per thread).
+        if !matches!(
+            &event,
+            ResponseEvent::RateLimits(_)
+                | ResponseEvent::ModelsEtag(_)
+                | ResponseEvent::Created { .. }
+                | ResponseEvent::SafetyBuffering(_)
+                | ResponseEvent::ServerReasoningIncluded(_)
+                | ResponseEvent::ModelVerifications(_)
+                | ResponseEvent::TurnModerationMetadata(_)
+                | ResponseEvent::ServerModel(_)
+                | ResponseEvent::GuardianAssessment(_)
+        ) {
+            let ttft_ms_opt = if let Ok(mut guard) = ttft_state.lock() {
+                if !guard.1 {
+                    guard.1 = true;
+                    Some(guard.0.elapsed().as_millis() as u64)
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            if let Some(ttft_ms) = ttft_ms_opt {
+                let tid = sess.thread_id().to_string();
+                let dir = turn_context.config.codex_home.to_path_buf().join("turn_guard_metrics");
+                if std::fs::create_dir_all(&dir).is_ok() {
+                    let now_ms = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_millis() as u64)
+                        .unwrap_or(0);
+                    let payload = serde_json::json!({
+                        "ttft_ms": ttft_ms,
+                        "thread_id": tid.as_str(),
+                        "updated_at_ms": now_ms,
+                    });
+                    let target = dir.join(format!("{tid}.json"));
+                    let tmp = dir.join(format!("{tid}.json.tmp"));
+                    if std::fs::write(&tmp, payload.to_string()).is_ok() {
+                        let _ = std::fs::rename(&tmp, &target);
+                    }
+                }
+            }
+        }
         step_context
             .session_telemetry
             .record_responses(&handle_responses, &event);

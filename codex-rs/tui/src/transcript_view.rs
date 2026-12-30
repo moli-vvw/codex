@@ -293,6 +293,7 @@ impl TranscriptView {
         current_cells: &[Arc<dyn HistoryCell>],
         content: RenderContent,
     ) {
+        let _ui_guard = crate::i18n::suppress_global_hook();
         // Replies measures its height before painting. Reuse that frame exactly once.
         let previous_viewport_height = self
             .measured_dot_frame

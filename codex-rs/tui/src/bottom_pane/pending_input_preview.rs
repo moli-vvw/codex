@@ -86,6 +86,7 @@ impl PendingInputPreview {
     }
 
     fn layout(&self, width: u16, questions: QuestionPresence) -> (HyperlinkRows, Option<usize>) {
+        let _ui_guard = crate::i18n::suppress_global_hook();
         let has_questions = matches!(questions, QuestionPresence::Present);
         if (self.pending_steers.is_empty()
             && self.rejected_steers.is_empty()
@@ -104,7 +105,7 @@ impl PendingInputPreview {
             if let Some(interrupt_binding) = self.interrupt_binding {
                 header.push(" (press ".dim());
                 header.extend(interrupt_binding.spans());
-                header.push(" to interrupt and send immediately)".dim());
+                header.push(crate::i18n::tr_static(" to interrupt and send immediately)").dim());
             }
             Self::push_section_header(&mut lines, width, Line::from(header));
 
@@ -178,7 +179,7 @@ impl PendingInputPreview {
         {
             let mut hint = Line::from("    ");
             hint.spans.extend(edit_binding.spans());
-            hint.spans.push(" edit last queued message".dim());
+            hint.spans.push(crate::i18n::tr_static(" edit last queued message").dim());
             lines.push(HyperlinkLine::new(hint));
         }
 
@@ -186,6 +187,7 @@ impl PendingInputPreview {
     }
 
     fn render_preview(&self, area: Rect, buf: &mut Buffer, questions: QuestionPresence) {
+        let _ui_guard = crate::i18n::suppress_global_hook();
         let (rows, hint_height) = self.layout(area.width, questions);
         rows.render(area, buf);
         self.painted_steer_hint

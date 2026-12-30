@@ -26,6 +26,7 @@ const FADE_SECONDS: f64 = 0.1;
 const REVEAL_SECONDS: f64 = 0.74;
 const SOFT_EDGE_COLUMNS: f64 = 2.0;
 
+#[cfg(test)]
 pub(super) fn summary_shimmer(
     text: &str,
     elapsed: Duration,
@@ -33,11 +34,32 @@ pub(super) fn summary_shimmer(
     columns: usize,
     sample: Option<&HeaderSample>,
 ) -> Vec<Span<'static>> {
+    summary_shimmer_with_opts(text, elapsed, motion, columns, sample, true)
+}
+
+pub(super) fn summary_shimmer_with_opts(
+    text: &str,
+    elapsed: Duration,
+    motion: MotionMode,
+    columns: usize,
+    sample: Option<&HeaderSample>,
+    translate: bool,
+) -> Vec<Span<'static>> {
     if motion == MotionMode::Reduced {
-        return vec![crate::i18n::tr_status_header(text).into()];
+        let shown = if translate {
+            crate::i18n::tr_status_header(text)
+        } else {
+            text.to_owned()
+        };
+        return vec![shown.into()];
     }
     let text = sample.map_or(text, |s| &s.header.text);
-    let translated_text = crate::i18n::tr_status_header(text);
+    let translate_main = translate && sample.map_or(true, |s| !s.header.is_reasoning());
+    let translated_text = if translate_main {
+        crate::i18n::tr_status_header(text)
+    } else {
+        text.to_owned()
+    };
     let text = translated_text.as_str();
     let Some((fg, bg)) = palette(text) else {
         return vec![Span::styled(text.to_owned(), Style::default().dim())];
@@ -47,7 +69,12 @@ pub(super) fn summary_shimmer(
         if seconds < FADE_SECONDS {
             let alpha = 0.5 * (1.0 - seconds / FADE_SECONDS);
             let style = Style::default().fg(rgb_color(blend(fg, bg, alpha as f32)));
-            return vec![Span::styled(crate::i18n::tr_status_header(outgoing), style)];
+            let out_text = if translate_main {
+                crate::i18n::tr_status_header(outgoing)
+            } else {
+                outgoing.clone()
+            };
+            return vec![Span::styled(out_text, style)];
         }
         (elapsed, (1.08 * seconds / REVEAL_SECONDS - 0.08).min(1.0))
     } else {

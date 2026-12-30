@@ -565,6 +565,15 @@ impl Document {
                 if lines.len() + 1 < usize::from(body.height) {
                     lines.insert(0, Line::default());
                 }
+                for line in &mut lines {
+                    for span in &mut line.spans {
+                        let t = crate::i18n::tr_ui(span.content.as_ref());
+                        if t != span.content.as_ref() {
+                            span.content = std::borrow::Cow::Owned(t);
+                        }
+                    }
+                }
+                let _ui_guard = crate::i18n::suppress_global_hook();
                 Paragraph::new(lines).render(body, buf);
             }
             State::Ready {

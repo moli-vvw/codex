@@ -2525,6 +2525,7 @@ impl TextArea {
         base_style: Style,
         highlights: &[(Range<usize>, Style)],
     ) {
+        let _ui_guard = crate::i18n::suppress_global_hook();
         let element_style = base_style.fg(Color::Cyan);
         for (row, idx) in range.clone().enumerate() {
             let r = &lines[idx];
@@ -2601,6 +2602,7 @@ impl TextArea {
         range: std::ops::Range<usize>,
         mask_char: char,
     ) {
+        let _ui_guard = crate::i18n::suppress_global_hook();
         for (row, idx) in range.enumerate() {
             let r = &lines[idx];
             let y = area.y + row as u16;

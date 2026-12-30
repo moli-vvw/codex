@@ -929,14 +929,55 @@ fn ui_numeric_like(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == ',')
 }
 
+fn template_used_mask(zht: &str) -> u64 {
+    let bytes = zht.as_bytes();
+    let mut mask = 0u64;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'{' {
+            let mut j = i + 1;
+            let mut num: u64 = 0;
+            let mut digits = 0usize;
+            while j < bytes.len() && bytes[j].is_ascii_digit() && digits <= 2 {
+                num = num * 10 + (bytes[j] - b'0') as u64;
+                j += 1;
+                digits += 1;
+            }
+            if digits > 0 && j < bytes.len() && bytes[j] == b'}' && num < 64 {
+                mask |= 1u64 << num;
+                i = j + 1;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    mask
+}
+
+lazy_static::lazy_static! {
+    static ref UI_TEMPLATES_MASKED: Vec<(&'static [&'static str], &'static str, bool, u64)> =
+        ui_tables::UI_TEMPLATES
+            .iter()
+            .map(|(p, z, ng)| (*p, *z, *ng, template_used_mask(z)))
+            .collect();
+}
+
+fn is_sentence_starter_word(head: &str) -> bool {
+    const STARTERS: &[&str] = &[
+        "this", "the", "no", "a", "an", "your", "you", "selected", "waiting", "starting",
+        "failed", "cannot", "could", "for", "with", "and", "to", "each", "any", "my", "our",
+    ];
+    STARTERS.iter().any(|s| head.eq_ignore_ascii_case(s))
+}
+
 fn match_ui_template(
     parts: &[&str],
     zht: &str,
+    used_mask: u64,
     text: &str,
     numeric_guard: bool,
-    depth: u8,
 ) -> Option<String> {
-    if parts.len() < 2 {
+    if parts.len() < 2 || parts.len() > 33 {
         return None;
     }
     let n = parts.len() - 1;
@@ -947,13 +988,12 @@ fn match_ui_template(
     let mut args: Vec<&str> = Vec::with_capacity(n);
     for lit in &parts[1..n] {
         if lit.is_empty() {
-            args.push("");
-        } else {
-            let rel = text.get(cursor..)?.find(*lit)?;
-            let pos = cursor + rel;
-            args.push(text.get(cursor..pos)?);
-            cursor = pos + lit.len();
+            return None;
         }
+        let rel = text.get(cursor..)?.find(*lit)?;
+        let pos = cursor + rel;
+        args.push(text.get(cursor..pos)?);
+        cursor = pos + lit.len();
     }
     let last = parts[n];
     if !last.is_empty() {
@@ -972,18 +1012,130 @@ fn match_ui_template(
     if numeric_guard && (args.is_empty() || !ui_numeric_like(args[0])) {
         return None;
     }
+    // Rule A: never silently drop non-trivial captured text (only plural suffixes/whitespace/duplicates).
+    for (i, arg) in args.iter().enumerate() {
+        if used_mask & (1u64 << i) == 0 {
+            let is_trivial = arg.is_empty() || *arg == "s" || arg.trim().is_empty();
+            let is_dup = args
+                .iter()
+                .enumerate()
+                .any(|(j, other)| j != i && (used_mask & (1u64 << j)) != 0 && other == arg);
+            if !is_trivial && !is_dup {
+                return None;
+            }
+        }
+    }
+    // Rule B: unanchored start must not swallow English sentence starters or multi-word English prefixes.
+    if parts[0].is_empty() && !numeric_guard && !args.is_empty() {
+        let head = args[0].trim();
+        if is_sentence_starter_word(head) {
+            return None;
+        }
+        let words = head.split_whitespace().count();
+        if words >= 2
+            && head
+                .split_whitespace()
+                .any(|w| w.chars().filter(|c| c.is_ascii_alphabetic()).count() >= 3)
+        {
+            return None;
+        }
+    }
+    // Rule C: unanchored start + (unanchored end OR slot0 dropped) requires long inner literal.
+    if parts[0].is_empty() && !numeric_guard {
+        let longest = parts.iter().map(|p| p.chars().count()).max().unwrap_or(0);
+        let slot0_used = (used_mask & 1) != 0;
+        if (parts[n].is_empty() || !slot0_used) && longest < 14 {
+            return None;
+        }
+    }
+    // Rule D1: prefix-style templates only allow indent/marker in slot0.
+    if parts[0].is_empty() && !numeric_guard && !args.is_empty() {
+        let p1_alnum = parts[1].chars().next().is_some_and(|c| c.is_ascii_alphanumeric());
+        if p1_alnum && args[0].chars().any(|c| c.is_ascii_alphabetic()) {
+            return None;
+        }
+    }
+    // Rules D2 & D3: reject untranslated English prose embedded into Chinese templates.
+    if !numeric_guard && !args.is_empty() {
+        let a0 = args[0].trim();
+        let has_alpha = a0.chars().any(|c| c.is_ascii_alphabetic());
+        let looks_id = a0
+            .chars()
+            .any(|c| matches!(c, '/' | '\\' | '.' | '`' | '\'' | '"' | ':' | '_' | '-' | '{' | '%'));
+        let has_digit = a0.chars().any(|c| c.is_ascii_digit());
+        if has_alpha {
+            if n == 1 && parts[1].is_empty() && !parts[0].is_empty() {
+                let p0 = parts[0];
+                let label_sep = p0.ends_with(':')
+                    || p0.ends_with('：')
+                    || p0.ends_with('·')
+                    || p0.ends_with('—')
+                    || p0.ends_with('=')
+                    || p0.ends_with('(')
+                    || p0.ends_with('/')
+                    || p0.ends_with('#')
+                    || p0.ends_with(" - ")
+                    || p0.ends_with("...")
+                    || p0.ends_with('…')
+                    || p0.ends_with('›')
+                    || p0.ends_with(']');
+                if !label_sep && !looks_id && !has_digit {
+                    let w: Vec<&str> = a0.split_whitespace().collect();
+                    let low_pure = w
+                        .iter()
+                        .filter(|x| {
+                            x.chars().count() >= 3
+                                && x.chars().all(|c| c.is_ascii_lowercase())
+                        })
+                        .count();
+                    if w.len() >= 3 || (w.len() >= 2 && low_pure > 0) {
+                        return None;
+                    }
+                }
+            }
+            if parts[0].is_empty() {
+                let z_cjk = zht
+                    .chars()
+                    .next()
+                    .is_some_and(|c| ('\u{4e00}'..='\u{9fff}').contains(&c));
+                if z_cjk && !looks_id && !has_digit {
+                    return None;
+                }
+            }
+        }
+        // Rule D3: open-tail trailing slot is an untranslated multi-word English sentence.
+        if parts[n].is_empty() {
+            let last_slot = n - 1;
+            if last_slot < args.len() {
+                let la = args[last_slot].trim();
+                if !la.is_empty()
+                    && !la.starts_with('`')
+                    && !la.starts_with('\'')
+                    && !la.starts_with('"')
+                    && !la.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c))
+                {
+                    let lw: Vec<&str> = la.split_whitespace().collect();
+                    let pure_low = lw
+                        .iter()
+                        .filter(|x| {
+                            x.chars().count() >= 4
+                                && x.chars().all(|c| c.is_ascii_lowercase())
+                        })
+                        .count();
+                    if lw.len() >= 3 && pure_low >= 2 {
+                        return None;
+                    }
+                }
+            }
+        }
+    }
+
+    // Captured args are inserted verbatim (no recursive translation of paths, keys, model names).
     let mut out = zht.to_string();
     for (i, arg) in args.iter().enumerate().rev() {
-        let arg_text = if arg.is_empty() {
-            String::new()
-        } else if let Some(ex) = lookup_ui_exact(arg) {
-            ex.to_string()
-        } else if depth < 2 && arg.len() < 160 {
-            tr_ui_rec(arg, depth + 1)
-        } else {
-            (*arg).to_string()
-        };
-        out = out.replace(&format!("{{{i}}}"), &arg_text);
+        if used_mask & (1u64 << i) != 0 {
+            out = out.replace(&format!("{{{i}}}"), arg);
+        }
     }
     Some(out)
 }
@@ -1013,13 +1165,8 @@ fn tr_ui_rec(text: &str, depth: u8) -> String {
             }
         }
     }
-    for (prefix, zh_prefix) in ui_tables::UI_PREFIX_RULES {
-        if let Some(rest) = text.strip_prefix(*prefix) {
-            return format!("{zh_prefix}{rest}");
-        }
-    }
-    for (parts, zht, numeric_guard) in ui_tables::UI_TEMPLATES.iter() {
-        if let Some(out) = match_ui_template(parts, zht, text, *numeric_guard, depth) {
+    for (parts, zht, numeric_guard, mask) in UI_TEMPLATES_MASKED.iter() {
+        if let Some(out) = match_ui_template(parts, zht, *mask, text, *numeric_guard) {
             return out;
         }
     }
@@ -1035,29 +1182,72 @@ pub(crate) fn tr_ui(text: &str) -> String {
 }
 
 fn is_global_safe_exact(key: &str) -> bool {
-    (key.contains(' ') && key.chars().count() >= 6)
-        || matches!(key, "Subagents" | "Files" | "Running")
+    if matches!(key, "True" | "False" | "None" | "true" | "false" | "null") {
+        return false;
+    }
+    if matches!(
+        key,
+        "Subagents" | "Files" | "Cancel" | "Retry" | "Close" | "Dismiss" | "Retrying…" | "Opening…"
+    ) {
+        return true;
+    }
+    let trimmed = key.trim();
+    if trimmed.chars().count() < 6 || !key.contains(' ') {
+        return false;
+    }
+    if trimmed.starts_with(|c: char| c.is_ascii_lowercase())
+        && !(trimmed.contains(':')
+            || trimmed.contains('·')
+            || trimmed.contains('—')
+            || trimmed.contains('…')
+            || trimmed.contains('`'))
+    {
+        return false;
+    }
+    if matches!(trimmed, "Permission denied" | "Access is denied." | "Operation not permitted") {
+        return false;
+    }
+    true
 }
 
 fn is_global_safe_template(parts: &[&str]) -> bool {
     if parts.len() < 2 {
         return false;
     }
-    let longest = parts.iter().map(|p| p.len()).max().unwrap_or(0);
-    longest >= 14 || (!parts[0].is_empty() && parts[0].len() >= 5 && parts[0].contains(' '))
+    let longest = parts.iter().map(|p| p.chars().count()).max().unwrap_or(0);
+    if longest >= 20 {
+        return true;
+    }
+    let p0 = parts[0];
+    if !p0.is_empty()
+        && p0.chars().count() >= 6
+        && (p0.contains(' ') || p0.contains("..."))
+        && (p0.ends_with(":")
+            || p0.ends_with(": ")
+            || p0.ends_with("·")
+            || p0.ends_with("· ")
+            || p0.ends_with("—")
+            || p0.ends_with("=")
+            || p0.ends_with("(")
+            || p0.ends_with("/")
+            || p0.contains("..."))
+    {
+        return true;
+    }
+    false
 }
 
 lazy_static::lazy_static! {
-    static ref GLOBAL_UI_TEMPLATES: Vec<(&'static [&'static str], &'static str, bool)> =
-        ui_tables::UI_TEMPLATES
+    static ref GLOBAL_UI_TEMPLATES: Vec<(&'static [&'static str], &'static str, bool, u64)> =
+        UI_TEMPLATES_MASKED
             .iter()
-            .filter(|(p, _, _)| is_global_safe_template(p))
+            .filter(|(p, _, _, _)| is_global_safe_template(p))
             .copied()
             .collect();
 }
 
-/// Stricter UI-only translation for global render boundary hooks so arbitrary
-/// model or code lines are not altered by short/generic strings.
+/// Stricter UI-only translation for global render boundary hooks. Combined with
+/// transcript/input guards in TUI render sites, model/tool/prompt text is untouched.
 fn tr_ui_global_rec(text: &str, depth: u8) -> String {
     if text.is_empty() {
         return String::new();
@@ -1068,25 +1258,24 @@ fn tr_ui_global_rec(text: &str, depth: u8) -> String {
         }
     }
     if depth < 2 {
-        let trimmed = text.trim_matches('\n');
+        let is_ws = |c: char| c == ' ' || c == '\t' || c == '\r' || c == '\n';
+        let trimmed = text.trim_matches(is_ws);
         if trimmed.len() != text.len() && is_global_safe_exact(trimmed) {
             if let Some(zh) = lookup_ui_exact(trimmed) {
-                let lead = text.chars().take_while(|&c| c == '\n').count();
-                let trail = text.chars().rev().take_while(|&c| c == '\n').count();
+                let lead_bytes = text.len() - text.trim_start_matches(is_ws).len();
+                let trail_bytes = text.len() - text.trim_end_matches(is_ws).len();
                 let mut out = String::new();
-                for _ in 0..lead {
-                    out.push('\n');
-                }
+                out.push_str(&text[..lead_bytes]);
                 out.push_str(zh);
-                for _ in 0..trail {
-                    out.push('\n');
+                if trail_bytes > 0 {
+                    out.push_str(&text[text.len() - trail_bytes..]);
                 }
                 return out;
             }
         }
     }
-    for (parts, zht, numeric_guard) in GLOBAL_UI_TEMPLATES.iter() {
-        if let Some(out) = match_ui_template(parts, zht, text, *numeric_guard, depth) {
+    for (parts, zht, numeric_guard, mask) in GLOBAL_UI_TEMPLATES.iter() {
+        if let Some(out) = match_ui_template(parts, zht, *mask, text, *numeric_guard) {
             return out;
         }
     }
@@ -1098,6 +1287,11 @@ pub(crate) fn ratatui_ui_text_hook(text: &str) -> String {
         return text.to_string();
     }
     tr_ui_global_rec(text, 0)
+}
+
+/// Guard for TUI call sites to suppress ratatui-level global translation in a scope.
+pub(crate) fn suppress_global_hook() -> ratatui_core::ui_hook::UiTextHookSuppressGuard {
+    ratatui_core::ui_hook::suppress_ui_text_hook()
 }
 
 /// Display-only translation of plain UI line spans (e.g. section headers).

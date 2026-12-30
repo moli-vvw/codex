@@ -595,7 +595,7 @@ pub(crate) fn new_mcp_tools_output_from_statuses(
                 "  • ".set_style(style),
                 name.bold(),
                 ": ".into(),
-                label.set_style(style),
+                crate::i18n::tr_ui(label).set_style(style),
                 format!(" ({count} {unit})").dim(),
             ]
             .into(),

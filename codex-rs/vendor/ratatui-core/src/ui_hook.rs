@@ -8,6 +8,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::text::{Line, Span};
+use core::sync::atomic::{AtomicUsize, Ordering};
 
 #[cfg(feature = "std")]
 type HookFn = fn(&str) -> String;
@@ -21,8 +22,34 @@ pub fn set_ui_text_hook(hook: HookFn) {
     let _ = HOOK.set(hook);
 }
 
+static SUPPRESS_DEPTH: AtomicUsize = AtomicUsize::new(0);
+
+/// RAII guard that suppresses the ratatui global text hook for a render scope.
+pub struct UiTextHookSuppressGuard;
+
+impl Drop for UiTextHookSuppressGuard {
+    fn drop(&mut self) {
+        SUPPRESS_DEPTH.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+/// Suppress ratatui-level global UI text hooks until the returned guard is dropped.
+/// Explicit crate::i18n::tr_ui / tr_line / tr_static calls are unaffected.
+pub fn suppress_ui_text_hook() -> UiTextHookSuppressGuard {
+    SUPPRESS_DEPTH.fetch_add(1, Ordering::Relaxed);
+    UiTextHookSuppressGuard
+}
+
+/// Whether ratatui-level global UI text hooks are currently suppressed.
+pub fn is_ui_text_hook_suppressed() -> bool {
+    SUPPRESS_DEPTH.load(Ordering::Relaxed) != 0
+}
+
 /// Translate a full string via the registered hook; returns None when unavailable.
 pub fn translate_str(text: &str) -> Option<String> {
+    if is_ui_text_hook_suppressed() {
+        return None;
+    }
     #[cfg(feature = "std")]
     {
         if text.is_empty() {
@@ -40,6 +67,9 @@ pub fn translate_str(text: &str) -> Option<String> {
 
 /// Localize a Line before truncation/drawing: whole-line match first, then per-span.
 pub fn localize_line<'a>(line: &Line<'a>) -> Line<'a> {
+    if is_ui_text_hook_suppressed() {
+        return line.clone();
+    }
     if line.spans.is_empty() {
         return line.clone();
     }
@@ -100,6 +130,9 @@ pub fn localize_line<'a>(line: &Line<'a>) -> Line<'a> {
 
 /// Localize a single Span before truncation/drawing.
 pub fn localize_span<'a>(span: &Span<'a>) -> Span<'a> {
+    if is_ui_text_hook_suppressed() {
+        return span.clone();
+    }
     if let Some(t) = translate_str(span.content.as_ref()) {
         if t != span.content.as_ref() {
             return Span {
@@ -113,5 +146,8 @@ pub fn localize_span<'a>(span: &Span<'a>) -> Span<'a> {
 
 /// Localize a vector of Lines before Paragraph wrapping/layout.
 pub fn localize_lines<'a>(lines: Vec<Line<'a>>) -> Vec<Line<'a>> {
+    if is_ui_text_hook_suppressed() {
+        return lines;
+    }
     lines.into_iter().map(|l| localize_line(&l)).collect()
 }

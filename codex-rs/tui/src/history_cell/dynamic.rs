@@ -149,7 +149,7 @@ impl DynamicToolCallData {
         let mut line = Line::from(vec![
             marker,
             " ".into(),
-            verb.bold(),
+            crate::i18n::tr_ui(verb).bold(),
             " ".into(),
             self.name.clone().fg(accent_color()),
         ]);

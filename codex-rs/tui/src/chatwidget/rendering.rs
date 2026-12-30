@@ -592,6 +592,7 @@ struct PersistentActiveCellLayout<'a> {
 
 impl Renderable for TranscriptAreaRenderable<'_> {
     fn render(&self, area: Rect, buf: &mut Buffer) {
+        let _ui_guard = crate::i18n::suppress_global_hook();
         let area = self.child_area(area);
         let mut lines = self.child.display_hyperlink_lines(area.width);
         if self.bidi_layout {
@@ -621,6 +622,7 @@ impl Renderable for TranscriptAreaRenderable<'_> {
     }
 
     fn desired_height(&self, width: u16) -> u16 {
+        let _ui_guard = crate::i18n::suppress_global_hook();
         let child_width = width.saturating_sub(self.right).max(1);
         let desired_height = if let Some((cache, mut layout)) = self.layout(child_width) {
             if let Some(height) = layout.desired_height {

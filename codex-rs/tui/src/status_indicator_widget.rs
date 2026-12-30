@@ -44,7 +44,6 @@ pub(crate) use timer::StatusTimer;
 
 #[path = "summary_shimmer.rs"]
 mod summary_shimmer;
-use summary_shimmer::summary_shimmer;
 
 pub(crate) const STATUS_DETAILS_DEFAULT_MAX_LINES: usize = 3;
 const DETAILS_PREFIX: &str = "  └ ";
@@ -172,12 +171,14 @@ impl StatusIndicatorWidget {
     }
 
     fn header_spans(&self, now: Instant, columns: usize) -> Vec<Span<'static>> {
-        summary_shimmer(
+        let translate = !self.header.is_reasoning();
+        summary_shimmer::summary_shimmer_with_opts(
             self.header(),
             now.saturating_duration_since(self.header_started_at),
             self.shimmer_motion(),
             columns,
             self.sample.as_ref(),
+            translate,
         )
     }
 
@@ -273,24 +274,28 @@ impl StatusIndicatorWidget {
             .subsequent_indent(Line::from(Span::from(" ".repeat(prefix_width)).dim()))
             .break_words(/*break_words*/ true);
 
-        let translated_details = details
-            .split("\n\n")
-            .map(|para| {
-                let t = crate::i18n::tr_ui(para);
-                if t != para {
-                    return t;
-                }
-                let mut chars = para.chars();
-                if let Some(first) = chars.next()
-                    && first.is_ascii_uppercase()
-                {
-                    let lower = format!("{}{}", first.to_ascii_lowercase(), chars.as_str());
-                    return crate::i18n::tr_ui(&lower);
-                }
-                t
-            })
-            .collect::<Vec<_>>()
-            .join("\n\n");
+        let translated_details = if self.header.text == "Waiting for background terminal" {
+            details.to_owned()
+        } else {
+    details
+                .split("\n\n")
+                .map(|para| {
+                    let t = crate::i18n::tr_ui(para);
+                    if t != para {
+                        return t;
+                    }
+                    let mut chars = para.chars();
+                    if let Some(first) = chars.next()
+                        && first.is_ascii_uppercase()
+                    {
+                        let lower = format!("{}{}", first.to_ascii_lowercase(), chars.as_str());
+                        return crate::i18n::tr_ui(&lower);
+                    }
+                    t
+                })
+                .collect::<Vec<_>>()
+                .join("\n\n")
+        };
         let mut out = word_wrap_lines(translated_details.lines().map(|line| vec![line.dim()]), opts);
 
         if out.len() > self.details_max_lines {
@@ -404,7 +409,10 @@ impl Renderable for StatusIndicator<'_> {
         if let Some(delay) = delay {
             self.row.frame_requester.schedule_frame_in(delay);
         }
-        Paragraph::new(Text::from(self.lines(area.width))).render(area, buf);
+        {
+            let _ui_guard = crate::i18n::suppress_global_hook();
+            Paragraph::new(Text::from(self.lines(area.width))).render(area, buf);
+        }
     }
 }
 
