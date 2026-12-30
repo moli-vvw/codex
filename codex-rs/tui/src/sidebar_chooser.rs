@@ -696,7 +696,7 @@ pub(crate) fn paint(
     } else {
         rows.top(tabs.scroll, choice)
     };
-    let mut paint = |offset: usize, line: Line<'_>| {
+    let paint = |buf: &mut Buffer, offset: usize, line: Line<'_>| {
         if let Some(y) = offset.checked_sub(top)
             && (CHOOSER_BODY_START..CHOOSER_BODY_START + rows.height).contains(&y)
         {
@@ -716,7 +716,7 @@ pub(crate) fn paint(
             line.render(content, buf);
         }
     };
-    let paint_raw = |offset: usize, line: Line<'_>| {
+    let paint_raw = |buf: &mut Buffer, offset: usize, line: Line<'_>| {
         if let Some(y) = offset.checked_sub(top)
             && (CHOOSER_BODY_START..CHOOSER_BODY_START + rows.height).contains(&y)
         {
@@ -737,13 +737,13 @@ pub(crate) fn paint(
             line.render(content, buf);
         }
     };
-    paint(2, Line::from("Open in sidebar").bold());
+    paint(buf, 2, Line::from("Open in sidebar").bold());
     if waiting {
         for (offset, text) in (FIRST_CHOICE_ROW..).zip(textwrap::wrap(
             "You can start a side chat after your first message in the main chat.",
             width.max(1),
         )) {
-            paint(offset, Line::from(text).dim());
+            paint(buf, offset, Line::from(text).dim());
         }
         footer.render(row(footer_y), buf);
         return;
@@ -757,7 +757,7 @@ pub(crate) fn paint(
             } else {
                 "Refreshing side chats…"
             };
-            paint(
+            paint(buf, 
                 3,
                 Line::from(vec![
                     glyph.set_style(crate::style::accent_style()),
@@ -766,8 +766,8 @@ pub(crate) fn paint(
                 ]),
             );
         }
-        Discovery::Failed(error) => paint_raw(3, Line::from(error.as_str().red())),
-        Discovery::Idle if tabs.files_loading => paint(3, Line::from("Loading older files…").dim()),
+        Discovery::Failed(error) => paint_raw(buf, 3, Line::from(error.as_str().red())),
+        Discovery::Idle if tabs.files_loading => paint(buf, 3, Line::from("Loading older files…").dim()),
         Discovery::Idle => {}
     }
     let secondary = crate::style::secondary_text_style();
@@ -792,25 +792,25 @@ pub(crate) fn paint(
         let detail = Span::styled(crate::i18n::tr_ui(detail), subtitle);
         if rows.wide {
             let pad = width - detail.width();
-            paint(
+            paint(buf, 
                 y,
                 Line::from(vec![format!("{title:<pad$}").into(), detail]).style(fill),
             );
         } else {
-            paint(y, Line::from(title).style(fill));
-            paint(y + 1, Line::from(vec!["    ".into(), detail]).style(fill));
+            paint(buf, y, Line::from(title).style(fill));
+            paint(buf, y + 1, Line::from(vec!["    ".into(), detail]).style(fill));
         }
     }
     if let Some(y) = rows.chats_header {
         let total = tabs.choices.len();
-        paint(
+        paint(buf, 
             y,
             Line::from(format!("{}  {total}", crate::i18n::tr_ui("Side chats"))).style(secondary),
         );
     }
     if let Some(y) = rows.agents_header {
         let total = tabs.agents.len();
-        paint(
+        paint(buf, 
             y,
             Line::from(format!("{}  {total}", crate::i18n::tr_ui("Subagents"))).style(secondary),
         );
@@ -828,7 +828,7 @@ pub(crate) fn paint(
         } else {
             "Files"
         };
-        paint(y, Line::from(format!("{}  {total}", crate::i18n::tr_ui(group))).style(secondary));
+        paint(buf, y, Line::from(format!("{}  {total}", crate::i18n::tr_ui(group))).style(secondary));
     }
     for (index, lines) in rows
         .visible_choices(tabs.scroll, choice)
@@ -850,11 +850,11 @@ pub(crate) fn paint(
                 let gap = title_width.saturating_sub(line.width()) + 2;
                 line.spans
                     .push(format!("{:gap$}{status}", "").set_style(subtitle));
-                paint_raw(lines.start, line.style(fill));
+                paint_raw(buf, lines.start, line.style(fill));
             } else {
                 let title = truncate_line_with_ellipsis_if_overflow(name.into(), width);
-                paint_raw(lines.start, title.style(fill));
-                paint_raw(
+                paint_raw(buf, lines.start, title.style(fill));
+                paint_raw(buf, 
                     lines.start + 1,
                     Line::from(format!("    {status}")).style(subtitle),
                 );
@@ -867,7 +867,7 @@ pub(crate) fn paint(
             } else {
                 crate::i18n::tr_ui("Retry loading side chats")
             };
-            paint(
+            paint(buf, 
                 lines.start,
                 Line::from(format!("{marker}   {label}")).style(fill),
             );
@@ -890,7 +890,7 @@ pub(crate) fn paint(
                 let name = filename_label(name, width.saturating_sub(5));
                 let directory_width = width.saturating_sub(crate::width::display_width(&name) + 2);
                 let directory = middle_label(directory, directory_width);
-                paint_raw(
+                paint_raw(buf, 
                     y,
                     Line::from(vec![
                         format!("{marker} · {name}").into(),
@@ -900,10 +900,10 @@ pub(crate) fn paint(
                 );
             } else {
                 let name = filename_label(name, width);
-                paint_raw(y, Line::from(format!("{marker} · {name}")).style(fill));
+                paint_raw(buf, y, Line::from(format!("{marker} · {name}")).style(fill));
                 if y + 1 < lines.end {
                     let directory = middle_label(directory, width);
-                    paint_raw(
+                    paint_raw(buf, 
                         y + 1,
                         Line::from(format!("    {directory}")).style(subtitle),
                     );
@@ -967,7 +967,7 @@ pub(crate) fn paint(
             );
         }
         let line = Line::from(spans).style(fill);
-        paint_raw(
+        paint_raw(buf, 
             lines.start,
             truncate_line_with_ellipsis_if_overflow(line, width),
         );
@@ -980,7 +980,7 @@ pub(crate) fn paint(
                 preview.push('…');
             }
             let line = Line::from(format!("    {preview}")).style(subtitle);
-            paint_raw(
+            paint_raw(buf, 
                 lines.start + 1,
                 truncate_line_with_ellipsis_if_overflow(line, width),
             );
